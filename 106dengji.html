@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>一年6班 · 成绩登记花名册（手机版）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8; color: #2c3e50; min-height: 100vh; padding: 22px 16px 60px;
+  }
+  .container { max-width: 940px; margin: 0 auto; }
+  h1 { font-size: 23px; font-weight: 700; letter-spacing: .3px; }
+  .sub { font-size: 13px; color: #8a94a6; margin-top: 4px; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(30,45,80,.05); margin-top: 16px;
+  }
+  /* 考试信息 */
+  .exam-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7688; }
+  .field input {
+    border: 1px solid #dcdfe6; border-radius: 9px; padding: 8px 11px; font-size: 14px;
+    outline: none; color: #2c3e50; background: #fafbfc; transition: .15s;
+  }
+  .field input:focus { border-color: #4f7cff; background: #fff; box-shadow: 0 0 0 3px rgba(79,124,255,.12); }
+  .exam-name { width: 220px; }
+  .full-mark { width: 72px; text-align: center; }
+  .progress-pill {
+    margin-left: auto; font-size: 13px; color: #4f7cff; font-weight: 600;
+    background: #eef3ff; padding: 7px 13px; border-radius: 20px;
+  }
+  /* 语音面板 */
+  .voice-card { border: 1px solid #e3eaff; background: linear-gradient(180deg,#fbfcff 0%,#fff 100%); }
+  .voice-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mic-btn {
+    border: none; border-radius: 12px; padding: 12px 22px; font-size: 15px; font-weight: 600;
+    cursor: pointer; color: #fff; background: linear-gradient(135deg,#4f7cff,#6c8bff);
+    box-shadow: 0 4px 12px rgba(79,124,255,.28); transition: .15s; display: flex; align-items: center; gap: 8px;
+  }
+  .mic-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79,124,255,.34); }
+  .mic-btn.recording { background: linear-gradient(135deg,#ff5b6b,#ff7a86); box-shadow: 0 4px 14px rgba(255,91,107,.35); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{ box-shadow:0 4px 14px rgba(255,91,107,.35);} 50%{ box-shadow:0 4px 22px rgba(255,91,107,.6);} }
+  .mode-switch { display: flex; background: #eef1f8; border-radius: 10px; padding: 3px; }
+  .mode-switch button {
+    border: none; background: transparent; padding: 8px 14px; border-radius: 8px;
+    font-size: 13px; color: #7b8598; cursor: pointer; font-weight: 500; transition: .15s;
+  }
+  .mode-switch button.active { background: #fff; color: #4f7cff; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .cursor-info {
+    margin-left: auto; font-size: 13px; color: #5b6678; background: #f2f5fb;
+    padding: 8px 13px; border-radius: 10px;
+  }
+  .cursor-info b { color: #4f7cff; }
+  .subtitle-box {
+    margin-top: 14px; min-height: 46px; border-radius: 10px; background: #f7f9fd;
+    border: 1px dashed #dbe3f5; padding: 10px 14px; font-size: 15px; color: #3a4659;
+    display: flex; align-items: center; gap: 10px; line-height: 1.5;
+  }
+  .subtitle-box .placeholder { color: #a3adbe; font-size: 13px; }
+  .subtitle-box .live { color: #4f7cff; }
+  .subtitle-box .log { color: #2f9e7f; }
+  .voice-tip { margin-top: 10px; font-size: 12px; color: #95a0b2; line-height: 1.7; }
+  .voice-tip b { color: #6b7688; }
+  .alert {
+    margin-top: 10px; padding: 10px 13px; border-radius: 9px; font-size: 13px;
+    background: #fff5f5; color: #c0392b; border: 1px solid #ffd9d9; display: none; line-height: 1.6;
+  }
+  .alert.show { display: block; }
+  .alert.tip { background: #fffaf0; color: #9a6510; border-color: #ffe3b0; }
+  .fallback-box { margin-top: 14px; padding-top: 13px; border-top: 1px dashed #e2e9f6; }
+  .fallback-title { font-size: 13px; font-weight: 600; color: #5b6678; margin-bottom: 8px; }
+  .fallback-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .fallback-row textarea {
+    flex: 1; min-width: 200px; min-height: 54px; padding: 9px 11px; font-size: 14px;
+    border: 1px solid #dcdfe6; border-radius: 9px; outline: none; resize: vertical;
+    color: #2c3e50; font-family: inherit;
+  }
+  .fallback-row textarea:focus { border-color: #4f7cff; box-shadow: 0 0 0 3px rgba(79,124,255,.12); }
+  .parse-btn {
+    border: none; border-radius: 9px; padding: 0 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: #22b8a0; color: #fff; white-space: nowrap; transition: .15s;
+  }
+  .parse-btn:hover { background: #1ca48e; }
+  .fallback-hint { font-size: 12px; color: #95a0b2; margin-top: 7px; line-height: 1.7; }
+  .fallback-hint b { color: #6b7688; }
+  /* 统计 */
+  .stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-top: 16px; }
+  .stat {
+    background: #fff; border-radius: 12px; padding: 13px 10px; text-align: center;
+    box-shadow: 0 2px 10px rgba(30,45,80,.05);
+  }
+  .stat .val { font-size: 22px; font-weight: 700; color: #4f7cff; line-height: 1.2; }
+  .stat .lbl { font-size: 12px; color: #95a0b2; margin-top: 4px; }
+  .dist { margin-top: 12px; display: flex; gap: 6px; height: 10px; border-radius: 6px; overflow: hidden; background: #eef1f6; }
+  .dist span { display: block; height: 100%; transition: width .3s; }
+  .dist-labels { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: #95a0b2; margin-top: 6px; }
+  .dist-labels i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  /* 工具栏 */
+  .toolbar { display: flex; align-items: center; gap: 9px; margin-top: 18px; flex-wrap: wrap; }
+  .search-box { position: relative; flex: 1; min-width: 180px; max-width: 280px; }
+  .search-box input {
+    width: 100%; padding: 9px 12px 9px 34px; font-size: 14px; border: 1px solid #dcdfe6;
+    border-radius: 9px; outline: none; background: #fff;
+  }
+  .search-box input:focus { border-color: #4f7cff; }
+  .search-box .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #a0a8b8; font-size: 14px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: .15s; background: #eef1f8; color: #5b6678;
+  }
+  .btn:hover { background: #e2e7f2; }
+  .btn-primary { background: #4f7cff; color: #fff; }
+  .btn-primary:hover { background: #3d68f0; }
+  .btn-green { background: #22b8a0; color: #fff; }
+  .btn-green:hover { background: #1ca48e; }
+  .btn-danger { background: #fff0f0; color: #e05252; }
+  .btn-danger:hover { background: #ffe2e2; }
+  /* 表格 */
+  .table-wrap { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(30,45,80,.05); margin-top: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #f7f9fc; font-size: 13px; color: #8a94a6; font-weight: 600; text-align: left; padding: 12px 14px; border-bottom: 1px solid #edf0f5; }
+  td { padding: 7px 14px; border-bottom: 1px solid #f2f4f8; font-size: 15px; }
+  tr:last-child td { border-bottom: none; }
+  tr.hidden { display: none; }
+  tr.cursor-row { background: #f0f5ff; }
+  tr.cursor-row td:first-child { box-shadow: inset 3px 0 0 #4f7cff; }
+  .no { color: #a0a8b8; font-size: 13px; width: 56px; }
+  .name { font-weight: 500; color: #2c3e50; width: 150px; }
+  .score-input {
+    width: 88px; padding: 7px 10px; font-size: 16px; font-weight: 600; text-align: center;
+    border: 1.5px solid #dfe4ee; border-radius: 8px; outline: none; color: #2c3e50; background: #fafbfc;
+    transition: .15s;
+  }
+  .score-input:focus { border-color: #4f7cff; background: #fff; box-shadow: 0 0 0 3px rgba(79,124,255,.13); }
+  .score-input.filled { border-color: #bfe6dc; background: #f3fbf8; color: #1a9c82; }
+  .score-input.flash { animation: flash .7s ease; }
+  @keyframes flash { 0%{ background:#c9f5e6; transform:scale(1.06);} 100%{ background:#f3fbf8; transform:scale(1);} }
+  .note-input {
+    width: 100%; border: 1px solid transparent; background: transparent; padding: 7px 8px;
+    font-size: 13px; color: #7b8598; outline: none; border-radius: 7px;
+  }
+  .note-input:focus { border-color: #dfe4ee; background: #fff; }
+  .note-input::placeholder { color: #c4ccd8; }
+  .legend { font-size: 12px; color: #a0a8b8; margin-top: 10px; line-height: 1.7; }
+  .footer { text-align: center; font-size: 12px; color: #b0b8c6; margin-top: 22px; }
+  /* 考试档案条 */
+  .exam-records {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%;
+    padding-top: 12px; margin-top: 12px; border-top: 1px solid #eef1f6;
+  }
+  .exam-records .lbl { font-size: 13px; font-weight: 600; color: #5b6678; }
+  .exam-select {
+    border: 1px solid #dcdfe6; border-radius: 9px; padding: 8px 11px; font-size: 14px;
+    outline: none; color: #2c3e50; background: #fafbfc; min-width: 180px; max-width: 320px;
+  }
+  .exam-select:focus { border-color: #4f7cff; }
+  .btn-sm { padding: 8px 12px; font-size: 12px; }
+  .auto-save-tip { font-size: 12px; color: #22b8a0; margin-left: auto; }
+  /* 多次成绩总览 */
+  .overview-card { margin-top: 16px; }
+  .overview-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .overview-head h2 { font-size: 16px; font-weight: 700; color: #2c3e50; }
+  .overview-sub { font-size: 12px; color: #95a0b2; }
+  .overview-wrap { overflow-x: auto; border: 1px solid #edf0f5; border-radius: 10px; }
+  .overview-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .overview-table th, .overview-table td { padding: 9px 12px; border-bottom: 1px solid #f2f4f8; white-space: nowrap; text-align: center; }
+  .overview-table th { background: #f7f9fc; color: #7b8598; font-size: 12px; font-weight: 600; }
+  .overview-table th:first-child, .overview-table td:first-child,
+  .overview-table th:nth-child(2), .overview-table td:nth-child(2) { text-align: left; }
+  .overview-table td.name { font-weight: 500; color: #2c3e50; }
+  .overview-table td.no { color: #a0a8b8; font-size: 12px; }
+  .overview-table .empty { color: #c4ccd8; }
+  .overview-table tr.avg-row td { background: #f7f9fc; font-weight: 600; color: #4f7cff; border-bottom: none; }
+  .overview-table .up { color: #e05252; font-weight: 600; }
+  .overview-table .down { color: #22b8a0; font-weight: 600; }
+  .overview-note { font-size: 12px; color: #a0a8b8; margin-top: 10px; line-height: 1.6; }
+
+  @media (max-width: 640px) {
+    body { padding: 12px 10px 44px; -webkit-text-size-adjust: 100%; }
+    .container { max-width: 100%; }
+    h1 { font-size: 20px; }
+    .sub { font-size: 12px; }
+    .card { padding: 14px 13px; border-radius: 12px; margin-top: 12px; }
+    /* 输入类统一 16px，避免 iOS 聚焦自动放大 */
+    .field input, .exam-select, .search-box input, .score-input, .note-input,
+    .fallback-row textarea { font-size: 16px; }
+    /* 考试信息栏 */
+    .exam-bar { gap: 10px; }
+    .field { flex: 1 1 auto; white-space: nowrap; }
+    .field input { min-width: 0; }
+    .field span { flex: 0 0 auto; white-space: nowrap; }
+    .exam-name { flex: 1 1 100%; width: 100%; }
+    .full-mark { flex: 0 0 78px; width: 78px; }
+    .progress-pill { font-size: 12px; padding: 8px 12px; }
+    .exam-records { gap: 7px; padding-top: 11px; margin-top: 11px; }
+    .exam-records .lbl { width: 100%; }
+    .exam-select { flex: 1 1 100%; width: 100%; max-width: none; min-width: 0; }
+    .exam-records .btn { flex: 1 1 auto; text-align: center; padding: 10px 6px; }
+    .auto-save-tip { margin-left: 0; width: 100%; text-align: right; }
+    /* 语音面板 */
+    .voice-head { gap: 9px; }
+    .mic-btn { flex: 1 1 100%; justify-content: center; padding: 14px; font-size: 16px; min-height: 48px; }
+    .mode-switch { flex: 1 1 100%; width: 100%; }
+    .mode-switch button { flex: 1; padding: 11px 6px; font-size: 14px; }
+    .cursor-info { flex: 1 1 100%; margin-left: 0; text-align: center; font-size: 13px; padding: 9px; }
+    .subtitle-box { font-size: 16px; min-height: 48px; padding: 10px 12px; }
+    .voice-tip { font-size: 12px; line-height: 1.65; }
+    .fallback-row { flex-direction: column; }
+    .fallback-row textarea { width: 100%; min-width: 0; min-height: 76px; }
+    .parse-btn { width: 100%; padding: 13px; font-size: 15px; min-height: 46px; }
+    /* 统计：2列，末项跨整行 */
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .stat { padding: 11px 8px; }
+    .stat .val { font-size: 20px; }
+    .stat:last-child { grid-column: 1 / -1; }
+    .dist-labels { gap: 10px; }
+    /* 工具栏 */
+    .toolbar { gap: 8px; margin-top: 14px; }
+    .search-box { flex: 1 1 100%; max-width: none; }
+    .search-box input { padding: 11px 12px 11px 34px; }
+    .toolbar .btn { flex: 1 1 calc(50% - 4px); padding: 11px 6px; min-height: 44px; font-size: 13px; }
+    /* 花名册表格（仅主表，不影响总览） */
+    .table-wrap th { padding: 10px 6px; font-size: 12px; }
+    .table-wrap td { padding: 5px 6px; }
+    .table-wrap .no { width: 40px; font-size: 12px; white-space: nowrap; }
+    .table-wrap .name { width: auto; font-size: 15px; white-space: nowrap; }
+    .score-input { width: 100%; min-width: 66px; max-width: 92px; padding: 9px 4px; font-size: 18px; min-height: 44px; }
+    .note-input { padding: 9px 4px; min-height: 44px; font-size: 14px; }
+    .note-input::placeholder { font-size: 11px; }
+    /* 多次成绩总览：序号+姓名列冻结，横向滑动 */
+    .overview-wrap { -webkit-overflow-scrolling: touch; }
+    .overview-table th, .overview-table td { padding: 9px 8px; font-size: 13px; }
+    .overview-table th:first-child, .overview-table td:first-child {
+      position: sticky; left: 0; z-index: 3; background: #fff; width: 40px; min-width: 40px; white-space: nowrap;
+    }
+    .overview-table th:nth-child(2), .overview-table td:nth-child(2) {
+      position: sticky; left: 40px; z-index: 3; background: #fff; width: 80px; min-width: 80px;
+      box-shadow: 2px 0 5px rgba(0,0,0,.05);
+    }
+    .overview-table th:first-child, .overview-table th:nth-child(2) { background: #f7f9fc; z-index: 4; }
+    .overview-table tr.avg-row td:first-child, .overview-table tr.avg-row td:nth-child(2) { background: #f7f9fc; }
+    .overview-head h2 { font-size: 15px; }
+    .overview-head .btn { margin-left: 0 !important; width: 100%; }
+    .legend, .overview-note { font-size: 12px; }
+    .footer { font-size: 11px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .voice-card, .toolbar, .legend, .footer, .exam-bar .progress-pill, .exam-records, .overview-head .btn { display: none !important; }
+    .card, .table-wrap { box-shadow: none; border: none; padding: 8px 0; margin-top: 8px; }
+    .score-input, .note-input { border: none; background: transparent; }
+    th, td { padding: 8px 10px; }
+    h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>一年6班 · 成绩登记花名册</h1>
+  <div class="sub">共 <b id="totalCount">49</b> 位同学 · 支持语音报分自动录入，成绩自动保存在本机</div>
+
+  <!-- 考试信息 -->
+  <div class="card exam-bar">
+    <label class="field"><span>考试名称</span> <input id="examName" class="exam-name" type="text" placeholder="如：第一单元测验" value=""></label>
+    <label class="field"><span>满分</span> <input id="fullMark" class="full-mark" type="number" min="1" max="1000" value="100"></label>
+    <div class="progress-pill">已录入 <span id="filledCount">0</span> / 49</div>
+    <div class="exam-records">
+      <span class="lbl">📚 考试档案</span>
+      <select id="examSelect" class="exam-select" aria-label="切换考试记录"></select>
+      <button class="btn btn-primary btn-sm" id="newExamBtn" type="button">＋ 新建考试</button>
+      <button class="btn btn-sm" id="renameExamBtn" type="button">✎ 重命名</button>
+      <button class="btn btn-danger btn-sm" id="delExamBtn" type="button">🗑 删除本次</button>
+      <span class="auto-save-tip" id="autoSaveTip">✓ 自动保存</span>
+    </div>
+  </div>
+
+  <!-- 语音录入 -->
+  <div class="card voice-card">
+    <div class="voice-head">
+      <button id="micBtn" class="mic-btn" type="button"><span>🎤</span><span id="micText">开始语音录分</span></button>
+      <div class="mode-switch" id="modeSwitch">
+        <button type="button" class="active" data-mode="order">按序报分</button>
+        <button type="button" data-mode="name">点名报分</button>
+      </div>
+      <div class="cursor-info" id="cursorInfo">当前从 <b>1号 蔡俊曜</b> 开始</div>
+    </div>
+    <div class="subtitle-box" id="subtitleBox"><span class="placeholder">点击「开始语音录分」，然后直接读出成绩即可</span></div>
+    <div class="voice-tip" id="voiceTip">
+      <b>按序报分：</b>按名单顺序直接报分数，如「九十五，八十八，一百分」，也可一次报一个；每报一个自动填入并跳到下一位。<br>
+      <b>点名报分：</b>报「姓名 + 分数」，如「蔡俊曜九十五分，陈晓煊八十八分」，自动找到对应同学填入；<b>按读音容错</b>，同音字、前后鼻音、平翘舌不分都能认（如「刘星化」→刘炘桦、「莫吴剩」→莫吾晟、「刘硕」→刘铄、「刘思勇」→刘思泳），字幕会标出改了哪个字。<br>
+      中文数字（九十五 / 一百 / 满分 / 零分）和阿拉伯数字（95）都认。支持连续说话，报完请核对。
+    </div>
+    <div class="alert" id="alertBox"></div>
+    <div class="fallback-box">
+      <div class="fallback-title">🔊 手机推荐：用输入法语音 / 语音转文字照样自动填分</div>
+      <div class="fallback-row">
+        <textarea id="voiceText" placeholder="点一下这里，用手机键盘的麦克风说成绩；或把微信/录音的语音转文字结果粘进来"></textarea>
+        <button class="parse-btn" id="parseTextBtn" type="button">识别并填入</button>
+      </div>
+      <div class="fallback-hint">
+        <b>手机用法：</b>点上面输入框 → 在弹起的键盘上点<b>麦克风 / 语音输入</b>（微信、讯飞、搜狗、系统输入法均可）→ 念「九十五，八十八，一百分」或「蔡俊曜九十五分」→ 点「识别并填入」，即按当前模式（按序 / 点名）自动填好。也可把微信「语音转文字」或手机录音转写的结果直接粘进来。
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="stats">
+    <div class="stat"><div class="val" id="statAvg">—</div><div class="lbl">平均分</div></div>
+    <div class="stat"><div class="val" id="statMax">—</div><div class="lbl">最高分</div></div>
+    <div class="stat"><div class="val" id="statMin">—</div><div class="lbl">最低分</div></div>
+    <div class="stat"><div class="val" id="statPass">—</div><div class="lbl">及格率</div></div>
+    <div class="stat"><div class="val" id="statExcellent">—</div><div class="lbl">优秀率</div></div>
+  </div>
+  <div class="card" style="margin-top:12px;padding:12px 16px;">
+    <div class="dist" id="distBar"></div>
+    <div class="dist-labels">
+      <span><i style="background:#ff6b6b"></i>不及格</span>
+      <span><i style="background:#ffc145"></i>60-79</span>
+      <span><i style="background:#4f7cff"></i>80-89</span>
+      <span><i style="background:#22b8a0"></i>90分及以上</span>
+    </div>
+  </div>
+
+  <!-- 工具栏 -->
+  <div class="toolbar">
+    <div class="search-box"><span class="icon">🔍</span><input id="searchInput" type="text" placeholder="搜索姓名定位"></div>
+    <button class="btn" id="undoBtn" type="button">↩ 撤销</button>
+    <button class="btn" id="jumpBtn" type="button">定位到未填</button>
+    <button class="btn btn-green" id="exportBtn" type="button">导出 Excel(CSV)</button>
+    <button class="btn btn-primary" id="printBtn" type="button">🖨 打印</button>
+    <button class="btn btn-danger" id="clearBtn" type="button">清空成绩</button>
+  </div>
+
+  <!-- 花名册 -->
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>序号</th><th>姓名</th><th>成绩</th><th>备注</th></tr></thead>
+      <tbody id="rosterBody"></tbody>
+    </table>
+  </div>
+  <div class="legend">💡 手动录入：点成绩框会弹出数字键盘，输入分数后按<b>回车 / 完成</b>自动跳到下一位；点某行成绩框，可把语音报分起点设到该行。</div>
+
+  <!-- 多次成绩总览 -->
+  <div class="card overview-card" id="overviewCard">
+    <div class="overview-head">
+      <h2>📊 多次成绩总览</h2>
+      <span class="overview-sub" id="overviewSub">历次考试一览</span>
+      <button class="btn btn-green btn-sm" id="exportOverviewBtn" type="button" style="margin-left:auto;">导出总表 Excel(CSV)</button>
+    </div>
+    <div class="overview-wrap"><table class="overview-table" id="overviewTable"></table></div>
+    <div class="overview-note">每一列是一次考试，横向即可看到每位同学的历次成绩变化；底部为各次考试平均分，末列为每位同学历次平均分。点上方「考试档案」可切换或新增考试。</div>
+  </div>
+
+  <div class="footer">成绩仅保存在本机浏览器，不会上传到任何服务器 · 一年6班</div>
+</div>
+
+<script>
+const NAMES = [
+  "蔡俊曜","陈晓煊","陈玥瑶","邓浩林","邓垲意","邓元鑫","何晓颖","黄祥镇","黄梓瑜","姜代瑾",
+  "蒋昊宇","康菀婷","赖晴晴","赖煜彤","李皓辰","李熙悦","李梓睿","梁敏盈","梁雄辉","廖嘉鸿",
+  "林万全","刘锦程","刘沐航","刘铄","刘思泳","刘炘桦","罗翌宸","马嘉琪","马羽希","麦诗敏",
+  "毛嘉彤","莫吾晟","欧阳鸣谦","彭近妍","苏以航","谭锶雅","王一蕾","温君奕","温俊扬","吴李泽珺",
+  "伍俊熙","谢紫煊","徐菀彤","许仲然","杨柳翔","张乐庭","张艺欣","钟其睿","周子沐"
+];
+const STORAGE_KEY = "y6_class_scores_v1";
+
+// 拼音容错数据（归一化：平翘舌、前后鼻音合并；覆盖名单读音的所有同音/近音常用字）
+const NAME_NORM = {"蔡俊曜":"caijunyao","陈晓煊":"cenxiaoxuan","陈玥瑶":"cenyueyao","邓浩林":"denhaolin","邓垲意":"denkaiyi","邓元鑫":"denyuanxin","何晓颖":"hexiaoyin","黄祥镇":"huanxianzen","黄梓瑜":"huanziyu","姜代瑾":"jiandaijin","蒋昊宇":"jianhaoyu","康菀婷":"kanwantin","赖晴晴":"laiqinqin","赖煜彤":"laiyutong","李皓辰":"lihaocen","李熙悦":"lixiyue","李梓睿":"lizirui","梁敏盈":"lianminyin","梁雄辉":"lianxionghui","廖嘉鸿":"liaojiahong","林万全":"linwanquan","刘锦程":"liujincen","刘沐航":"liumuhan","刘铄":"liusuo","刘思泳":"liusiyong","刘炘桦":"liuxinhua","罗翌宸":"luoyicen","马嘉琪":"majiaqi","马羽希":"mayuxi","麦诗敏":"maisimin","毛嘉彤":"maojiatong","莫吾晟":"mowusen","欧阳鸣谦":"ouyanminqian","彭近妍":"penjinyan","苏以航":"suyihan","谭锶雅":"tansiya","王一蕾":"wanyilei","温君奕":"wenjunyi","温俊扬":"wenjunyan","吴李泽珺":"wulizejun","伍俊熙":"wujunxi","谢紫煊":"xiezixuan","徐菀彤":"xuwantong","许仲然":"xuzongran","杨柳翔":"yanliuxian","张乐庭":"zanletin","张艺欣":"zanyixin","钟其睿":"zongqirui","周子沐":"zouzimu"};
+const CHAR_NORM = (function(){ const o={}; "一:yi;七:qi;丆:han;万:wan;丈:zan;丌:qi;与:yu;世:si;丗:si;丝:si;丞:cen;両:lian;两:lian;严:yan;丫:ya;中:zong;临:lin;丸:wan;丼:jin;丽:li;乁:yi;乂:yi;乄:wu;义:yi;乊:yi;之:zi;乌:wu;乐:le;乑:yin;乗:cen;乘:cen;乙:yi;乚:hao;乛:yi;乞:qi;习:xi;乡:xian;书:su;乨:si;乫:jia;乭:si;乮:mao;买:mai;乵:yan;乹:qian;乺:suo;乻:yu;乽:ze;乾:qian;乿:zi;亁:qian;亃:lin;亄:yi;了:liao;予:yu;争:zen;亊:si;事:si;于:yu;亐:yu;亓:qi;五:wu;井:jin;亖:si;亚:ya;些:xie;亜:ya;亝:qi;亞:ya;亡:wan;亢:kan;亦:yi;亩:mu;享:xian;京:jin;亭:tin;亮:lian;亯:xian;亰:jin;亲:qin;亵:xie;亷:lian;亾:wan;亿:yi;什:sen;仂:le;仄:ze;仅:jin;仉:zan;今:jin;仐:jin;仕:si;仗:zan;仙:xian;仚:xian;仜:hong;仝:tong;仟:qian;仡:yi;代:dai;令:lin;以:yi;仪:yi;仫:mu;仰:yan;仱:qian;仲:zong;仵:wu;件:jian;价:jia;仸:yao;仼:wan;伀:zong;企:qi;伃:yu;伆:wen;伇:yi;伈:xin;伉:kan;伊:yi;伍:wu;伒:jin;伖:tan;众:zong;会:hui;伛:yu;伢:ya;伣:qian;伧:cen;伩:xin;伭:xian;伳:xie;伵:xu;伶:lin;伷:zou;伸:sen;伺:si;似:si;伽:jia;伿:yi;佀:si;佁:yi;佂:zen;佄:han;佅:mai;佒:yan;佔:zan;何:he;余:yu;佚:yi;佟:tong;佡:xian;佣:yong;佥:qian;佭:xian;佯:yan;佲:min;佳:jia;佺:quan;佾:yi;使:si;侀:xin;侁:sen;侃:kan;侄:zi;來:lai;侇:yi;例:li;侌:yin;侍:si;侐:xu;侜:zou;依:yi;侟:jian;価:si;侢:dai;侦:zen;侪:cai;侭:jin;侮:wu;侱:cen;侲:zen;侵:qin;侸:su;侹:tin;侺:sen;侾:xiao;俁:yu;係:xi;俆:xu;俉:wu;俊:jun;俋:yi;俍:lian;俐:li;俑:yong;俓:jin;俔:qian;俗:su;俙:xi;俚:li;俞:yu;俟:si;信:xin;俣:yu;俧:zi;俨:yan;俪:li;俫:lai;俬:si;俭:jian;俲:xiao;俴:jian;俹:ya;俼:yu;俽:xin;倁:zi;倄:yao;倆:lian;倇:wan;倈:lai;倊:zong;倏:su;倐:su;倓:tan;倖:xin;倗:pen;倘:tan;倚:yi;倛:qi;倞:lian;値:zi;倧:zong;倩:qian;倮:luo;倳:zi;倵:wu;倸:cai;倹:jian;值:zi;倾:qin;偀:yin;偁:cen;偂:qian;偃:yan;偅:zong;假:jia;偊:yu;偐:yan;偒:tan;偕:xie;偗:sen;偘:kan;停:tin;偞:xie;偟:huan;偠:yao;偡:zan;健:jian;偦:xu;偫:zi;偬:zong;偯:yi;偰:xie;偲:cai;偵:zen;偶:ou;偺:zan;傂:zi;傃:su;傆:yuan;傈:li;傌:ma;傏:tan;傐:hao;傒:xi;傔:qian;傚:xiao;傜:yao;傞:suo;傟:yan;傢:jia;傣:dai;傥:tan;傫:lei;傭:yong;傯:zong;傰:pen;傴:yu;傶:qi;傹:jin;傼:han;傽:zan;傾:qin;傿:yan;僁:xie;僅:jin;僆:lian;僉:qian;僊:xian;僋:tan;僌:yin;像:xian;僖:xi;僚:liao;僛:qi;僜:den;僡:hui;僧:sen;僩:xian;僪:yu;僭:jian;僮:tong;僯:lin;僲:xian;僳:su;僴:xian;僵:jian;僶:min;僸:jin;價:jia;僽:zou;儀:yi;儁:jun;億:yi;儆:jin;儇:xuan;儉:jian;儕:cai;儘:jin;儙:qian;儛:wu;儡:lei;儥:yu;儧:zan;儨:zi;儩:si;儫:hao;儬:qin;儭:cen;儮:li;儴:ran;儵:su;儶:hui;儷:li;儸:luo;儹:zan;儻:tan;儼:yan;儽:lei;兀:wu;兂:zan;元:yuan;兄:xiong;兇:xiong;先:xian;兓:qin;兕:si;兖:yan;兗:yan;兘:si;兟:sen;兢:jin;兤:huan;兦:wan;全:quan;兩:lian;兪:yu;六:liu;兮:xi;兯:han;兴:xin;其:qi;兹:zi;养:yan;兼:jian;兿:yi;冃:mao;冄:ran;円:yuan;冇:mao;冉:ran;冐:mao;冑:zou;冒:mao;冔:xu;写:xie;冚:kan;军:jun;冝:yi;冟:si;冢:zong;冤:yuan;冥:min;冧:lin;冩:xie;冴:ya;冺:min;冼:xian;冿:jian;净:jin;凄:qi;凈:jin;凉:lian;凊:qin;凌:lin;减:jian;凐:yin;凓:li;凕:min;凘:si;凚:jin;凛:lin;凜:lin;凞:xi;凧:zen;凩:mu;凪:zi;凯:kai;凰:huan;凱:kai;凳:den;凵:kan;凶:xiong;函:han;凾:han;刈:yi;刊:kan;刋:qian;刎:wen;刑:xin;划:hua;刓:wan;刕:li;刖:yue;刘:liu;则:ze;刡:min;刢:lin;刣:zong;利:li;刭:jin;制:zi;券:quan;剀:kai;剄:jin;剆:luo;則:ze;剈:yuan;削:xiao;前:qian;剑:jian;剓:li;剘:qi;剚:zi;剜:wan;剠:qin;剡:yan;剣:jian;剦:yan;剩:sen;剪:jian;剭:wu;剰:sen;剱:jian;剴:kai;剺:li;剻:pen;劃:hua;劆:lian;劉:liu;劍:jian;劎:jian;劏:tan;劒:jian;劓:yi;劔:jian;劕:zi;劘:mo;劙:li;力:li;劜:ya;劝:quan;加:jia;务:wu;劢:mai;劤:jin;劦:xie;劧:zi;劮:yi;励:li;劲:jin;劷:yan;効:xiao;劾:he;势:si;勁:jin;勄:min;勇:yong;勈:yong;勍:qin;勒:le;勓:kai;勖:xu;勗:xu;勘:kan;務:wu;勚:yi;勜:wen;勝:sen;募:mu;勢:si;勤:qin;勥:jian;勧:quan;勨:xian;勩:yi;勭:tong;勰:xie;勱:mai;勵:li;勷:ran;勸:quan;勿:wu;匂:xiong;匇:yi;匈:xiong;匉:pen;化:hua;匜:yi;匞:jian;匟:kan;匠:jian;匨:zan;匬:yu;匯:hui;匲:lian;匳:lian;匸:xi;医:yi;匽:yan;十:si;千:qian;升:sen;午:wu;卉:hui;卋:si;卌:xi;卍:wan;华:hua;协:xie;卐:wan;協:xie;卖:mai;占:zan;卥:xi;卨:xie;卮:zi;卯:mao;印:yin;卸:xie;卹:xu;卺:jin;卼:wu;卿:qin;厀:xi;厅:tin;历:li;厇:ze;厈:han;厉:li;厊:ya;压:ya;厌:yan;厑:ya;厓:ya;厔:zi;厘:li;厛:tin;原:yuan;厡:yuan;厢:xian;厣:yan;厤:li;厪:jin;厭:yan;厮:si;厯:li;厲:li;厳:yan;厴:yan;厵:yuan;厶:si;厸:lin;厽:lei;县:xian;叇:dai;叓:li;叔:su;叙:xu;叚:jia;叡:rui;另:lin;只:zi;史:si;号:hao;司:si;叹:tan;叻:le;叿:hong;吁:xu;吅:xuan;吆:yao;吇:zi;合:he;同:tong;名:min;吏:li;向:xian;吗:ma;吘:ou;吚:yi;君:jun;吝:lin;吟:yin;吢:qin;吣:qin;含:han;听:tin;启:qi;吰:hong;吱:zi;吲:yin;吳:wu;吴:wu;吸:xi;吻:wen;吽:hong;吾:wu;呀:ya;呁:jun;呅:wen;呆:dai;呈:cen;呉:wu;呍:hong;呏:sen;呓:yi;呔:dai;呕:ou;呖:li;员:yuan;呚:hua;呛:qian;呜:wu;呞:si;呠:pen;呡:wen;呤:lin;呥:ran;周:zou;呩:si;呪:zou;呬:xi;呭:yi;呮:qi;呰:zi;呵:he;呹:yi;呺:hao;呻:sen;命:min;咁:xian;咉:yan;咊:he;和:he;咏:yong;咒:zou;咝:si;咞:xian;咠:qi;咥:xi;咦:yi;咨:zi;咫:zi;咬:yao;咮:zou;咰:su;咱:zan;咲:xiao;咴:hui;咸:xian;咺:xuan;咽:yan;咿:yi;哂:sen;哃:tong;哄:hong;哅:xiong;响:xian;哑:ya;哓:xiao;哕:yue;哗:hua;哘:xin;哠:hao;員:yuan;哩:li;哬:he;哮:xiao;哯:xian;哲:ze;哴:lian;哻:han;唁:yan;唅:han;唆:suo;唈:yi;唊:jia;唌:yan;唍:wan;唎:li;唏:xi;唐:tan;唔:wu;唖:ya;唘:qi;唚:qin;唛:mai;唡:lian;唢:suo;唤:huan;唫:yin;唭:qi;唳:li;唴:qian;唹:yu;唻:lai;唽:xi;啁:zou;啉:lin;啋:cai;啌:qian;啎:wu;問:wen;啓:qi;啔:qi;啘:yue;啙:zi;啝:he;啞:ya;啟:qi;啠:ze;啢:lian;啣:xian;啧:ze;啨:yin;啫:ze;啰:luo;啱:yan;啳:quan;啴:tan;啸:xiao;啺:tan;喁:yong;喅:yu;喆:ze;喊:han;喌:zou;喍:cai;喐:xu;喑:yin;喒:zan;喓:yao;喙:hui;喚:huan;喛:huan;喜:xi;喝:he;喠:zong;喣:xu;喤:huan;喦:yan;喧:xuan;喨:lian;喩:yu;喭:yan;喯:pen;喱:li;営:yin;喷:pen;喺:xi;喻:yu;嗂:yao;嗃:he;嗆:qian;嗈:yong;嗉:su;嗋:xie;嗍:suo;嗎:ma;嗔:cen;嗚:wu;嗛:xian;嗜:si;嗞:zi;嗡:wen;嗣:si;嗥:hao;嗦:suo;嗩:suo;嗪:qin;嗬:he;嗭:zi;嗴:qian;嗵:tong;嗹:lian;嗻:ze;嗼:mo;嗿:tan;嘁:qi;嘅:kai;嘆:tan;嘉:jia;嘋:xiao;嘒:hui;嘔:ou;嘕:xian;嘖:ze;嘘:xu;嘛:ma;嘜:ma;嘞:le;嘡:tan;嘤:yin;嘨:xiao;嘩:hua;嘪:mai;嘫:ran;嘭:pen;嘯:xiao;嘵:xiao;嘶:si;嘷:hao;嘹:liao;嘻:xi;嘽:tan;噅:hui;噆:zan;噌:cen;噏:xi;噐:qi;噑:hao;噒:lian;噓:xu;噔:den;噕:hui;噖:yin;噙:qin;噝:si;噞:yan;噟:yin;噡:zan;噣:zou;噤:jin;噦:yue;噧:xie;器:qi;噫:yi;噬:si;噮:yuan;噰:yong;噳:yu;噴:pen;噷:xin;噺:xin;噾:yin;嚆:hao;嚇:he;嚈:yan;嚋:zou;嚍:jin;嚎:hao;嚖:hui;嚚:yin;嚝:hong;嚞:ze;嚟:li;嚠:liu;嚡:xie;嚤:mo;嚥:yan;嚦:li;嚫:cen;嚮:xian;嚱:xi;嚴:yan;嚶:yin;嚷:ran;嚻:xiao;嚾:huan;囂:xiao;囄:li;囆:cai;囇:li;囈:yi;囉:luo;囌:su;囍:xi;囎:zen;囏:jian;囖:luo;囘:hui;囙:yin;四:si;囝:jian;回:hui;囟:xin;因:yin;囥:kan;囦:yuan;囬:hui;园:yuan;囹:lin;圁:yin;圄:yu;圅:han;圆:yuan;圈:quan;圉:yu;圊:qin;圎:yuan;圏:quan;園:yuan;圓:yuan;圔:ya;圚:hui;圛:yi;圜:huan;圠:ya;圢:tin;圣:sen;圧:ya;圩:xu;圬:wu;圯:yi;圱:qian;圲:qian;圳:zen;圻:qi;圽:mo;圿:jia;址:zi;坁:zi;坄:yi;坅:qin;均:jun;坍:tan;坎:kan;坓:jin;坕:jin;坙:jin;坚:jian;坛:tan;坜:li;坞:wu;坣:tan;坦:tan;坧:zi;坱:yan;坶:mu;坽:lin;垁:zi;垈:dai;垊:min;型:xin;垎:he;垒:lei;垔:yin;垚:yao;垟:yan;垠:yin;垣:yuan;垥:xie;垬:hong;垭:ya;垲:kai;垳:han;垶:xin;垷:xian;垸:yuan;垼:yi;垽:yin;垾:han;垿:xu;埁:cen;埇:yong;埈:jun;埋:mai;城:cen;埐:qin;埑:ze;埕:cen;埖:hua;埘:si;域:yu;埡:ya;埢:quan;埥:qin;埦:wan;埩:zen;埫:tan;埭:dai;埮:tan;埰:cai;埳:kan;埴:zi;埶:yi;執:zi;埸:yi;埼:qi;堂:tan;堅:jian;堇:jin;堉:yu;堋:pen;堐:ya;堑:qian;堔:sen;堘:cen;堙:yin;堚:huan;堜:lian;堣:yu;堥:mao;堪:kan;堫:zong;堬:yu;堭:huan;堯:yao;堰:yan;堷:yin;堹:zong;堻:jin;堿:jian;塁:lei;塂:jian;塃:huan;塆:wan;塇:xuan;塋:yin;塍:cen;塎:yong;塏:kai;塐:su;塑:su;塒:si;塕:wen;塖:cen;塘:tan;塚:zong;塛:li;塜:pen;塟:zan;塢:wu;塣:zen;塦:zen;塩:yan;塪:xian;塬:yuan;塭:wen;塮:xie;塯:liu;塳:pen;塵:cen;塸:ou;塹:qian;塻:mo;塾:su;境:jin;墄:qi;墅:su;墇:zan;墈:kan;墉:yong;墋:cen;墌:zi;墍:xi;墏:qian;墐:jin;墓:mu;墕:yan;増:zen;墘:qian;墙:qian;墚:lian;增:zen;墟:xu;墨:mo;墭:sen;墰:tan;墱:den;墲:wu;墴:huan;墵:tan;墹:jian;墻:qian;墿:yi;壃:jian;壅:yong;壇:tan;壌:ran;壍:qian;壐:xi;壑:he;壓:ya;壕:hao;壗:jin;壘:lei;壛:yan;壜:tan;壡:rui;壢:li;壣:lin;壤:ran;壧:yan;壨:lei;壪:wan;士:si;声:sen;壱:yi;売:mai;壹:yi;壻:xu;夁:yi;夂:zi;夅:jian;夌:lin;夐:xuan;夑:xie;夕:xi;夗:wan;夘:mao;夙:su;夝:qin;夡:qi;夤:yin;夦:cen;夭:yao;央:yan;夯:han;失:si;夵:yan;夷:yi;夹:jia;夻:hua;夾:jia;奁:lian;奂:huan;奄:yan;奇:qi;奊:xie;奍:quan;奏:zou;奐:huan;契:qi;奒:kai;奕:yi;奖:jian;奘:zan;奚:xi;奛:huan;奣:wen;奦:wu;奨:jian;奩:lian;奬:jian;奭:si;奷:qian;奸:jian;好:hao;奾:xian;妁:suo;妄:wan;妅:hong;妈:ma;妌:jin;妍:yan;妏:wen;妐:zong;妕:zong;妖:yao;妗:jin;妜:yue;妟:yan;妡:xin;妤:yu;妧:wan;妩:wu;妪:yu;妯:zou;妴:yuan;妶:xian;妷:zi;妺:mo;妻:qi;妽:sen;姀:he;姁:xu;姃:zen;姄:min;姆:mu;姈:lin;姉:zi;姊:zi;始:si;姌:ran;姎:yan;姒:si;姓:xin;姕:zi;姚:yao;姜:jian;姝:su;姠:xian;姡:hua;姦:jian;姧:jian;姨:yi;姪:zi;姫:zen;姭:xian;姰:jun;姲:yan;姳:min;姸:yan;姺:xian;姻:yin;姼:si;姾:quan;姿:zi;娂:hong;娅:ya;娊:xian;娌:li;娍:cen;娎:xie;娑:suo;娒:wu;娗:tin;娙:xin;娛:yu;娠:sen;娡:zi;娢:han;娪:wu;娫:yan;娬:wu;娭:xi;娮:yan;娯:yu;娰:si;娱:yu;娳:li;娴:xian;娸:qi;娹:xian;婇:cai;婈:lin;婉:wan;婋:xiao;婌:su;婍:qi;婎:hui;婒:tan;婘:quan;婙:jin;婛:jin;婜:qian;婞:xin;婠:wan;婡:lai;婣:yin;婤:zou;婧:jin;婬:yin;婭:ya;婯:li;婱:xian;婲:hua;婳:hua;婴:yin;婶:sen;婷:tin;婹:yao;婺:wu;婽:jia;婿:xu;媀:yu;媇:qin;媈:hui;媊:qian;媐:yi;媑:zong;媓:huan;媖:yin;媗:xuan;媛:yuan;媜:zen;媟:xie;媡:lian;媢:mao;媣:ran;媤:si;媭:xu;媱:yao;媳:xi;媴:yuan;媵:yin;媹:liu;媽:ma;嫀:qin;嫁:jia;嫃:zen;嫄:yuan;嫇:min;嫈:yin;嫊:su;嫌:xian;嫕:yi;嫗:yu;嫘:lei;嫙:xuan;嫛:yi;嫜:zan;嫝:kan;嫞:yong;嫠:li;嫣:yan;嫤:jin;嫧:ze;嫨:han;嫫:mo;嫬:ze;嫱:qian;嫲:ma;嫵:wu;嫸:zan;嫺:xian;嫻:xian;嫼:mo;嫽:liao;嫾:lian;嫿:hua;嬁:den;嬂:zi;嬃:xu;嬄:yi;嬅:hua;嬆:xi;嬉:xi;嬊:yan;嬐:xian;嬑:yi;嬒:hui;嬕:si;嬙:qian;嬚:lian;嬜:xin;嬟:yi;嬤:mo;嬧:jin;嬩:yu;嬮:yan;嬰:yin;嬱:qian;嬳:yue;嬴:yin;嬷:mo;嬸:sen;嬹:xin;嬼:liu;嬽:yuan;嬿:yan;孁:lin;孅:qian;孆:yin;孈:xie;孉:huan;孋:li;孍:yan;子:zi;孖:ma;字:zi;孜:zi;孝:xiao;孞:xin;孠:si;孯:qian;孰:su;孲:ya;孳:zi;孶:zi;孷:li;孾:yin;宇:yu;完:wan;宎:yao;宏:hong;宐:yi;宑:jin;宖:hong;宗:zong;宙:zou;宛:wan;宜:yi;实:si;実:si;审:sen;宣:xuan;室:si;宦:huan;宧:yi;宩:si;宪:xian;宬:cen;宯:xiao;宴:yan;宵:xiao;家:jia;宷:sen;宸:cen;宺:huan;宿:su;寀:cai;寃:yuan;寅:yin;寈:qin;寉:he;寊:zen;寋:jian;寏:huan;寑:qin;寒:han;寓:yu;寔:si;寖:jin;寘:zi;寙:yu;寝:qin;寞:mo;寢:qin;寤:wu;寥:liao;實:si;審:sen;寫:xie;寭:hui;寮:liao;寯:jun;寰:huan;寱:yi;寲:yi;寴:qin;寺:si;将:jian;將:jian;尌:su;小:xiao;尖:jian;尗:su;尘:cen;尛:mo;尞:liao;尟:xian;尠:xian;尢:wan;尣:wan;尥:liao;尦:liao;尧:yao;尩:wan;尪:wan;尫:wan;尭:yao;尰:zong;尸:si;尹:yin;尽:jin;层:cen;屃:xi;屋:wu;屍:si;屎:si;屑:xie;屒:zen;屓:xi;展:zan;屖:xi;属:su;屟:xie;屣:xi;層:cen;屧:xie;屪:liao;屬:su;屭:xi;屳:xian;屴:li;屶:hui;屷:hui;屸:hong;屹:yi;屺:qi;屼:wu;屽:han;屾:sen;屿:yu;岂:qi;岄:yue;岆:yao;岈:ya;岉:wu;岍:qian;岏:wan;岐:qi;岑:cen;岒:qian;岓:qi;岘:xian;岟:yan;岦:li;岩:yan;岬:jia;岭:lin;岱:dai;岳:yue;岷:min;岺:lin;岾:zan;峁:mao;峂:tong;峄:yi;峆:he;峈:luo;峑:quan;峓:yi;峔:mu;峕:si;峘:huan;峙:zi;峝:tong;峢:li;峣:yao;峥:zen;峪:yu;峫:xie;峲:li;峴:xian;峷:sen;峸:cen;峻:jun;峾:yin;峿:wu;崁:kan;崃:lai;崄:xian;崊:lin;崋:hua;崍:lai;崎:qi;崏:min;崕:ya;崖:ya;崚:lin;崝:zen;崟:yin;崡:han;崢:zen;崤:xiao;崦:yan;崭:zan;崯:yin;崰:zi;崱:ze;崲:huan;崳:yu;崵:yan;崸:yan;崺:yi;崻:zi;崼:si;崾:yao;嵁:kan;嵃:yan;嵅:han;嵈:huan;嵉:tin;嵊:sen;嵌:qian;嵍:wu;嵎:yu;嵏:zong;嵒:yan;嵓:yan;嵕:zong;嵚:qin;嵛:yu;嵜:qi;嵠:xi;嵡:wen;嵧:liu;嵨:wu;嵫:zi;嵰:qian;嵱:yong;嵵:si;嵸:zong;嵹:jian;嵺:liao;嵻:kan;嵾:cen;嶂:zan;嶃:zan;嶄:zan;嶈:qian;嶍:xi;嶎:yu;嶑:xian;嶒:cen;嶔:qin;嶖:yan;嶘:zan;嶙:lin;嶚:liao;嶛:liao;嶜:qin;嶝:den;嶢:yao;嶤:yao;嶦:zan;嶧:yi;嶬:yi;嶮:xian;嶰:xie;嶷:yi;嶺:lin;嶼:yu;嶽:yue;嶾:yin;巁:li;巂:xi;巆:yin;巇:xi;巊:yin;巌:yan;巏:quan;巖:yan;巗:yan;巘:yan;巚:yan;州:zou;巟:huan;巠:jin;巫:wu;已:yi;巳:si;巵:zi;巷:xian;巸:yi;巹:jin;巾:jin;市:si;师:si;帋:zi;希:xi;帐:zan;帑:tan;帒:dai;帓:mo;帘:lian;帙:zi;帚:zou;帜:zi;帞:mo;帟:yi;帠:yi;带:dai;帧:zen;帪:zen;師:si;席:xi;帯:dai;帳:zan;帴:jian;帵:wan;帶:dai;帺:qi;帻:ze;帽:mao;幀:zen;幁:zen;幆:yi;幌:huan;幏:jia;幑:hui;幒:zong;幕:mu;幘:ze;幙:mu;幛:zan;幜:jin;幟:zi;幥:zan;幰:xian;幵:jian;幸:xin;幺:yao;幻:huan;庁:tin;庂:ze;庆:qin;庈:qin;庌:ya;序:xu;庑:wu;应:yin;庘:ya;庝:tong;庠:xian;庡:yi;庢:zi;庤:zi;庨:xiao;庭:tin;庱:cen;庲:lai;庶:su;康:kan;庸:yong;庻:su;庼:qin;庽:yu;庾:yu;廂:xian;廇:liu;廉:lian;廌:zi;廎:qin;廑:jin;廕:yin;廖:liao;廗:dai;廙:yi;廝:si;廞:xin;廡:wu;廧:qian;廨:xie;廩:lin;廪:lin;廫:liao;廮:yin;廯:xian;廰:tin;廱:yong;廲:li;廳:tin;廴:yin;延:yan;廷:tin;建:jian;廻:hui;廽:hui;开:kai;异:yi;弃:qi;弇:yan;弈:yi;弉:zan;弋:yi;弌:yi;式:si;弑:si;弒:si;引:yin;弘:hong;弙:wu;弜:jian;弞:sen;张:zan;弦:xian;弪:jin;弫:zen;弬:yi;弮:quan;弯:wan;弲:xuan;弳:jin;張:zan;弶:jian;強:qian;弸:pen;弹:tan;强:qian;弿:jian;彅:jian;彇:xiao;彊:qian;彋:hong;彎:wan;彗:hui;彘:zi;彙:hui;彚:hui;彛:yi;彜:yi;彝:yi;彞:yi;彟:yue;形:xin;彣:wen;彤:tong;彥:yan;彦:yan;彧:yu;彩:cai;彭:pen;彮:yong;彰:zan;影:yin;彸:zong;役:yi;彺:wan;彾:lin;往:wan;征:zen;徃:wan;径:jin;待:dai;徆:xi;徉:yan;徎:cen;徏:zi;徐:xu;徑:jin;徕:lai;徙:xi;徝:zi;徟:zou;徠:lai;御:yu;徢:xie;徤:jian;徥:si;徦:jia;徨:huan;徭:yao;徯:xi;徰:zen;徴:zi;徵:zi;徻:hui;徽:hui;忀:xian;心:xin;忄:xin;忆:yi;忇:le;忐:tan;忔:yi;志:zi;忘:wan;忚:xi;応:yin;忞:min;忟:min;忠:zong;忢:wu;忤:wu;忥:xi;忦:jia;忨:wan;忬:yu;忮:zi;忯:qi;忱:cen;忴:qian;忷:xiong;忺:xian;忻:xin;忼:kan;忾:kai;怃:wu;怄:ou;怈:yi;怋:min;怎:zen;怏:yan;怔:zen;怜:lian;思:si;怠:dai;怡:yi;怦:pen;性:xin;怨:yuan;怬:xi;怰:xuan;怳:huan;怴:xu;怷:su;怸:xi;怹:tan;怺:yong;总:zong;怿:yi;恀:si;恃:si;恄:xi;恉:zi;恊:xie;恋:lian;恍:huan;恏:hao;恓:xi;恔:xiao;恕:su;恖:si;恙:yan;恚:hui;恛:hui;恝:jia;恞:yi;恟:xiong;恡:lin;恢:hui;恣:zi;恤:xu;恮:quan;息:xi;恱:yue;恲:pen;恵:hui;恸:tong;恹:yan;恺:kai;恿:yong;悀:yong;悁:yuan;悅:yue;悆:yu;悉:xi;悊:ze;悋:lin;悍:han;悎:hao;悒:yi;悓:qian;悔:hui;悕:xi;悘:yi;悛:quan;悜:cen;悞:wu;悟:wu;悡:li;悢:lian;患:huan;悥:yi;悦:yue;悧:li;悬:xuan;悭:qian;悮:wu;悯:min;悷:li;悻:xin;悽:qi;惁:xi;惂:kan;情:qin;惉:zan;惊:jin;惋:wan;惌:yuan;惍:jin;惐:yu;惒:he;惓:quan;惘:wan;惜:xi;惞:xin;惠:hui;惢:suo;惣:zong;惤:jian;惥:yong;惩:cen;想:xian;惶:huan;惺:xin;惽:min;惾:zong;愃:xuan;愆:qian;愈:yu;愉:yu;愋:xuan;愌:huan;愍:min;意:yi;愑:yong;愒:kai;愔:yin;愖:cen;愗:mao;愚:yu;愝:yan;愥:yin;愫:su;愬:suo;愭:qi;愮:yao;愰:huan;愶:xie;愷:kai;愸:zen;愹:yong;愼:sen;愾:kai;愿:yuan;慀:xi;慂:yong;慃:yan;慄:li;慇:yin;慉:xu;慌:huan;慎:sen;慏:min;慔:mu;慕:mu;慜:min;慞:zan;慟:tong;慧:hui;慨:kai;慩:lian;慪:ou;慬:jin;慭:yin;慳:qian;慵:yong;慶:qin;慷:kan;慹:zi;慼:qi;慽:qi;慾:yu;憀:liao;憄:zi;憅:tong;憆:cen;憇:qi;憉:pen;憎:zen;憐:lian;憓:hui;憕:cen;憖:yin;憗:yin;憘:xi;憙:xi;憛:tan;憟:su;憢:xiao;憨:han;憩:qi;憪:xian;憫:min;憬:jin;憭:liao;憮:wu;憲:xian;憳:tan;憴:sen;憶:yi;憸:xian;憻:tan;憼:jin;憾:han;懁:xuan;懃:qin;懄:qin;懈:xie;應:yin;懋:mao;懌:yi;懍:lin;懏:jun;懔:lin;懕:yan;懙:yu;懚:yin;懛:dai;懠:qi;懡:mo;懥:zi;懨:yan;懩:yan;懫:zi;懰:liu;懲:cen;懳:hui;懸:xuan;懹:ran;懽:huan;懿:yi;戀:lian;戃:tan;戉:yue;戊:wu;戋:jian;戌:xu;戍:su;戏:xi;成:cen;戔:jian;戕:qian;戗:qian;战:zan;戚:qi;戛:jia;戞:jia;戠:zi;戡:kan;戥:den;戦:zan;戧:qian;戩:jian;戫:yu;戬:jian;戭:yan;戯:xi;戰:zan;戲:xi;戴:dai;戺:si;戼:mao;戾:li;所:suo;扅:yi;扆:yi;扊:yan;才:cai;扐:le;扙:zan;扛:kan;扜:yu;扝:yu;扞:han;扟:sen;扤:wu;扥:den;扦:qian;执:zi;扬:yan;扱:xi;扲:qian;扴:jia;扵:yu;扸:xi;扺:zi;扻:zi;扽:den;承:cen;抁:yan;抆:wen;抈:yue;抋:qin;抍:zen;抏:wan;抑:yi;抒:su;抗:kan;折:ze;択:ze;抢:qian;抧:zi;抨:pen;抭:yao;抮:zen;抰:yan;抲:he;抸:jia;抹:mo;抻:cen;押:ya;抿:min;拁:jia;拆:cai;拇:mu;拎:lin;拑:qian;拣:jian;拥:yong;择:ze;拪:qian;拭:si;拯:zen;拳:quan;拸:yi;拹:xie;拻:hui;拾:si;挃:zi;指:zi;挋:zen;挚:zi;挜:ya;挟:xie;挣:zen;挥:hui;挦:xian;挧:yu;振:zen;挰:cen;挱:suo;挸:jian;挹:yi;挺:tin;挽:wan;挾:xie;捀:pen;捂:wu;捃:jun;捅:tong;捍:han;捑:ze;捒:su;捖:wan;捡:jian;换:huan;捥:wan;捦:qin;捧:pen;捪:min;捰:luo;捳:yue;捴:zong;捵:cen;捿:qi;掀:xian;掁:cen;掅:qin;掌:zan;掑:qi;掓:su;掔:qian;掕:lin;掗:ya;掙:zen;掚:lian;掞:yan;掟:zen;採:cai;探:tan;掩:yan;掫:zou;掮:qian;掵:min;掷:zi;掽:pen;掾:yuan;揀:jian;揁:zen;揃:jian;揄:yu;揅:yan;揈:hong;揍:zou;揎:xuan;揓:si;揔:zong;揕:zen;揖:yi;揘:huan;揚:yan;換:huan;揜:yan;揝:zan;揟:xu;揠:ya;揨:cen;揩:kai;揮:hui;揱:xiao;揳:xie;援:yuan;揵:jian;揺:yao;揾:wen;揿:qin;搃:zong;搇:qin;搌:zan;搒:pen;搖:yao;搘:zi;搛:jian;搟:xian;搠:suo;搢:jin;搪:tan;搮:li;搱:zi;搳:hua;搴:qian;搵:wen;搶:qian;搸:zen;携:xie;搼:quan;摀:wu;摅:su;摇:yao;摊:tan;摍:suo;摖:qi;摙:lian;摚:cen;摞:luo;摠:zong;摤:qian;摥:tan;摦:hua;摩:mo;摪:jian;摬:yin;摭:zi;摯:zi;摸:mo;摹:mo;摺:ze;摾:jian;摿:yao;撁:qian;撂:liao;撄:yin;撊:xian;撍:zan;撎:yi;撏:xian;撐:cen;撑:cen;撔:hong;撕:si;撖:han;撛:lin;撜:cen;撝:hui;撨:xiao;撩:liao;撳:qin;撶:hua;撷:xie;撼:han;撿:jian;擁:yong;擂:lei;擇:ze;擎:qin;擏:qin;擐:huan;擒:qin;擕:xie;擤:xin;擲:zi;擳:zi;擵:mo;擶:jian;擷:xie;擹:tan;擽:li;攁:yan;攂:lei;攄:su;攅:zan;攇:xian;攈:jun;攊:li;攌:huan;攍:yin;攐:qian;攑:qian;攒:zan;攓:qian;攕:xian;攖:yin;攘:ran;攚:wen;攜:xie;攞:luo;攟:jun;攢:zan;攤:tan;攦:li;攭:li;支:zi;攺:yi;政:zen;敃:min;敄:wu;敆:he;效:xiao;敍:xu;敏:min;敐:cen;敒:sen;敔:yu;敘:xu;敛:lian;敡:yi;敥:yan;敧:qi;敩:xiao;敬:jin;敭:yan;敯:min;数:su;整:zen;敶:cen;數:su;敹:liao;敻:xiong;敼:yi;斁:yi;斂:lian;斄:li;斅:xiao;斆:xiao;文:wen;斉:qi;斊:qi;斔:yu;斘:sen;料:liao;斚:jia;斜:xie;斝:jia;斞:yu;斟:zen;斤:jin;斦:yin;斨:qian;斩:zan;斬:zan;斯:si;新:xin;斳:qin;斴:lin;斻:han;於:wu;施:si;旂:qi;旃:zan;旄:mao;旈:liu;旋:xuan;旌:jin;旍:jin;旑:yi;旒:liu;旔:jian;旖:yi;旗:qi;旘:zi;旜:zan;旟:yu;无:wu;旨:zi;旪:xie;旭:xu;旱:han;旴:xu;时:si;旸:yan;旹:si;旺:wan;旻:min;旼:min;旿:wu;昃:ze;昇:sen;昊:hao;昍:xuan;明:min;昑:qin;易:yi;昔:xi;昕:xin;昖:yan;昗:ze;昙:tan;昚:sen;昜:yan;昝:zan;星:xin;映:yin;昡:xuan;昣:zen;昤:lin;昦:hao;昩:mo;昫:xu;昮:zong;是:si;昰:si;昱:yu;昳:yi;昴:mao;昷:wen;昼:zou;显:xian;時:si;晃:huan;晄:huan;晅:xuan;晇:xu;晉:jin;晊:zi;晋:jin;晍:tong;晎:hong;晏:yan;晑:xian;晓:xiao;晖:hui;晗:han;晘:han;晙:jun;晚:wan;晛:xian;晝:zou;晞:xi;晟:sen;晠:sen;晢:ze;晣:ze;晤:wu;晥:wan;晦:hui;晧:hao;晨:cen;晩:wan;晭:zou;景:jin;晰:xi;晳:xi;晴:qin;晵:qi;晶:jin;晸:zen;晹:yi;智:zi;晼:wan;晽:lin;晾:lian;晿:cen;暀:wan;暁:xiao;暂:zan;暄:xuan;暆:yi;暉:hui;暊:xu;暋:min;暎:yin;暑:su;暒:qin;暓:mao;暕:jian;暘:yan;暚:yao;暛:suo;暝:min;暟:kai;暠:hao;暡:wen;暣:qi;暤:hao;暥:yan;暦:li;暫:zan;暬:xie;暭:hao;暮:mu;暯:mu;暲:zan;暳:hui;暵:han;暶:xuan;暸:liao;暹:xian;暺:tan;暻:jin;暽:lin;暿:xi;曀:yi;曂:huan;曃:dai;曆:li;曇:tan;曈:tong;曉:xiao;曋:sen;曍:hao;曎:yi;曏:xian;曐:xin;曑:sen;曔:jin;曕:yan;曙:su;曜:yao;曞:li;曟:cen;曢:liao;曣:yan;曦:xi;曪:luo;曭:tan;曮:yan;曰:yue;曱:yue;曷:he;書:su;曻:sen;曽:zen;曾:cen;朂:xu;會:hui;朄:yin;月:yue;朋:pen;朎:lin;朔:suo;朕:zen;朙:min;朚:huan;望:wan;期:qi;朠:yin;朡:zong;朢:wan;朣:tong;木:mu;末:mo;术:su;朸:li;朾:cen;权:quan;杄:qian;杅:yu;杇:wu;杌:wu;杍:zi;李:li;杏:xin;材:cai;杖:zan;杙:yi;杝:yi;杞:qi;束:su;杤:wan;来:lai;杨:yan;杩:ma;杫:si;杬:yuan;杭:han;杳:yao;杴:xian;杸:su;杹:hua;杺:xin;枃:jin;枆:mao;枉:wan;枍:yi;析:xi;枒:ya;枔:xin;枕:zen;枖:yao;林:lin;枘:rui;枝:zi;枠:hua;枡:sen;枢:su;枥:li;枧:jian;枨:cen;枪:qian;枬:zan;枭:xiao;枮:xian;枲:xi;枳:zi;枵:xiao;架:jia;枷:jia;枺:mo;枻:yi;枾:si;柂:yi;柃:lin;柇:he;柊:zong;柋:dai;柍:yan;柒:qi;染:ran;柕:mao;柘:ze;柛:sen;柡:yong;柬:jian;柳:liu;柴:cai;柶:si;柹:si;柼:yao;柽:cen;柿:si;栀:zi;栁:liu;栃:li;栈:zan;栉:zi;栎:li;栐:yong;树:su;栔:qi;栕:cen;栖:qi;栗:li;栘:yi;栙:xian;栚:zen;栛:li;栞:kan;校:xiao;栥:zi;栧:yi;栩:xu;栫:jian;栴:zan;栶:yin;样:yan;核:he;栺:zi;栻:si;桋:yi;桎:zi;桐:tong;桓:huan;桙:yu;桜:yin;桞:liu;桟:zan;桠:ya;桢:zen;桤:qi;桦:hua;桨:jian;桫:suo;桭:cen;桯:tin;桱:jin;桵:rui;桶:tong;桸:xi;桺:liu;桼:qi;桽:wen;桾:jun;梀:su;梁:lian;梃:tin;梈:pen;梋:xuan;梒:han;梓:zi;梔:zi;梘:jian;梙:huan;梚:wan;梜:jia;梟:xiao;梣:qin;梧:wu;梨:li;梩:li;梫:qin;梬:yin;梭:suo;械:xie;梳:su;梷:jin;梸:li;梽:zi;梾:lai;梿:lian;检:jian;棂:lin;棃:li;棄:qi;棈:qian;棊:qi;棋:qi;棌:cai;棕:zong;棖:cen;棙:li;棚:pen;棛:yu;棜:yu;棞:jun;棠:tan;棢:wan;棦:cen;棧:zan;棨:qi;棩:yuan;棪:yan;棫:yu;棬:quan;棭:yi;森:sen;棲:qi;棶:lai;棷:zou;棸:zou;棽:cen;棾:qin;椀:wan;椃:hao;椅:yi;椉:sen;椋:lian;椌:qian;植:zi;椏:ya;椔:zi;椖:pen;椛:hua;検:jian;椞:xi;椠:qian;椤:luo;椥:zi;椦:quan;椪:pen;椬:yi;椮:sen;椵:jia;椶:zong;椷:han;椸:yi;椹:sen;椺:xi;椻:yan;椼:yan;椾:jian;楀:yu;楁:he;楆:yao;楈:xu;楊:yan;楌:yan;楎:hui;楒:si;楔:xie;楗:jian;楘:mu;楙:mao;楝:lian;楟:tin;楡:yu;楥:yuan;楦:xuan;楧:yan;楨:zen;楰:yu;楷:kai;楹:yin;楻:huan;楽:le;楾:quan;楿:xian;榁:si;榃:tan;榅:wen;榆:yu;榇:cen;榊:sen;榍:xie;榎:jia;榏:yi;榐:zan;榗:jian;榚:yao;榛:zen;榞:yuan;榟:zi;榠:min;榡:su;榢:jia;榣:yao;榥:huan;榩:qian;榪:ma;榬:yuan;榭:xie;榯:si;榰:zi;榲:wen;榳:tin;榴:liu;榶:tan;榹:si;榺:sen;榽:xi;榿:qi;槊:suo;槍:qian;槏:qian;槒:xu;様:yan;槚:jia;槛:kan;槢:xi;槤:lian;槥:hui;槧:qian;槬:hua;槭:qi;槮:sen;槰:pen;槳:jian;槵:huan;槸:yi;槺:kan;槿:jin;樂:le;樄:cen;樆:li;樈:qin;樋:tong;樍:ze;樎:su;樏:lei;樑:lian;樕:su;樘:cen;樜:ze;樞:su;樟:zan;模:mo;樣:yan;樥:pen;樨:xi;権:quan;樫:jian;樮:yan;樯:qian;樱:yin;樴:zi;樹:su;樺:hua;樼:zen;樾:yue;橀:xi;橅:mo;橆:wu;橉:lin;橊:liu;橌:xian;橏:zan;橑:liao;橕:cen;橖:tan;橙:cen;橚:su;橝:tan;橞:hui;橡:xian;橤:rui;橦:tong;橧:zen;橪:ran;橬:qian;橮:liu;橲:xi;橳:sen;橴:zi;橵:zan;橸:jin;橺:xian;橼:yuan;橾:su;橿:jian;檀:tan;檁:lin;檃:yin;檄:xi;檅:hui;檈:xuan;檉:cen;檍:yi;檎:qin;檐:yan;檑:lei;檓:hui;檙:cen;檟:jia;檠:qin;檢:jian;檣:qian;檥:yi;檩:lin;檪:li;檭:yin;檱:qi;檶:qian;檹:yi;檻:jian;檼:yin;檾:qin;檿:yan;櫀:qi;櫈:den;櫍:zi;櫎:huan;櫏:qian;櫐:lei;櫑:lei;櫔:li;櫘:hui;櫙:ou;櫛:zi;櫞:yuan;櫟:li;櫣:lian;櫤:jian;櫦:qin;櫩:yan;櫪:li;櫬:cen;櫯:su;櫲:yu;櫶:xian;櫹:xiao;櫺:lin;櫻:yin;櫼:jian;櫽:yin;櫿:yin;欀:xian;權:quan;欎:yu;欏:luo;欐:li;欕:yan;欙:lei;欚:li;欝:yu;欞:lin;欠:qian;欢:huan;欣:xin;欤:yu;欥:yu;欦:qian;欧:ou;欨:xu;欫:qi;欬:kai;欭:yi;欯:xi;欰:xu;欱:he;欲:yu;欶:suo;欷:xi;欹:qi;欺:qi;欽:qin;欿:kan;歁:kan;歅:yin;歆:xin;歇:xie;歈:yu;歉:qian;歊:xiao;歍:wu;歎:tan;歏:jin;歐:ou;歓:huan;歔:xu;歕:pen;歖:xi;歗:xiao;歘:xu;歙:xi;歛:lian;歝:yi;歟:yu;歡:huan;止:zi;正:zen;武:wu;歧:qi;歬:qian;歭:zi;歱:zong;歴:li;歵:ze;歶:yu;歷:li;歹:dai;死:si;歼:jian;歽:ze;歾:wen;歿:mo;殀:yao;殁:mo;殃:yan;殅:sen;殆:dai;殈:xu;殊:su;殌:jin;殐:su;殑:qin;殓:lian;殔:yi;殖:zi;殝:zen;殟:wen;殣:jin;殥:yin;殪:yi;殭:jian;殮:lian;殱:jian;殲:jian;殳:su;殴:ou;殷:yin;殸:qin;殹:yi;殽:yao;毀:hui;毁:hui;毅:yi;毆:ou;毇:hui;毉:yi;毊:xiao;毋:wu;母:mu;毓:yu;毛:mao;毜:hao;毝:cai;毠:jia;毡:zan;毣:mu;毨:xian;毪:mu;毫:hao;毯:tan;毷:mao;毹:su;毺:su;毼:he;毽:jian;氁:mu;氂:mao;氃:tong;氈:zan;氊:zan;氏:si;民:min;气:qi;気:qi;氙:xian;氜:yan;氠:sen;氢:qin;氣:qi;氤:yin;氥:xi;氧:yan;氩:ya;氫:qin;氬:ya;氰:qin;氱:yan;氶:zen;永:yong;氻:le;汀:tin;汁:zi;汄:ze;汇:hui;汉:han;汍:wan;汐:xi;汔:qi;汗:han;汘:qian;汙:wu;汚:wu;汜:si;江:jian;污:wu;汤:tan;汥:zi;汦:zi;汧:qian;汪:wan;汫:jin;汬:jin;汭:rui;汮:jun;汯:hong;汶:wen;汷:zong;汹:xiong;汽:qi;汿:xu;沀:xu;沁:qin;沂:yi;沅:yuan;沆:han;沇:yan;沈:sen;沉:cen;沏:qi;沐:mu;沗:hong;沚:zi;沢:ze;沤:ou;沥:li;沫:mo;沭:su;河:he;沴:li;沶:yi;治:zi;沾:zan;沿:yan;泀:si;泄:xie;泆:yi;泇:jia;泈:zong;泉:quan;泋:hui;泎:ze;泐:le;泓:hong;泖:mao;泗:si;泙:pen;泜:zi;泝:su;泟:cen;泠:lin;泣:qi;泤:si;泧:yue;泩:sen;泪:lei;泫:xuan;泯:min;泱:yan;泳:yong;泺:luo;泻:xie;泽:ze;泾:jin;泿:yin;洃:hui;洄:hui;洆:cen;洇:yin;洊:jian;洋:yan;洍:si;洐:xin;洔:zi;洕:yin;洖:wu;洗:xi;洚:jian;洛:luo;洜:luo;洟:yi;洠:si;洡:lei;洢:yi;洤:quan;津:jin;洨:xiao;洩:xie;洪:hong;洫:xu;洬:suo;洲:zou;洶:xiong;洷:zi;洹:huan;洺:min;洿:wu;流:liu;浂:yi;浃:jia;浄:jin;浅:qian;浆:jian;浈:zen;浉:si;浍:hui;浏:liu;浕:jin;浙:ze;浚:jun;浛:han;浠:xi;浣:huan;浤:hong;浥:yi;浧:yin;浩:hao;浫:han;浬:li;浯:wu;浰:lian;浳:yi;浴:yu;浵:tong;浸:jin;浹:jia;浾:cen;涀:xian;涁:sen;涆:han;涇:jin;消:xiao;涌:yong;涍:xiao;涎:xian;涏:tin;涑:su;涔:cen;涖:li;涘:si;涙:lei;涞:lai;涟:lian;涣:huan;涧:jian;涨:zan;涬:xin;涯:ya;涱:zan;涵:han;涸:he;涼:lian;淄:zi;淅:xi;淆:xiao;淇:qi;淊:yan;淋:lin;淌:tan;淍:zou;淎:pen;淏:hao;淑:su;淒:qi;淔:zi;淚:lei;淛:ze;淜:pen;淢:yu;淤:yu;淨:jin;淩:lin;淫:yin;淯:yu;深:sen;淵:yuan;淶:lai;淸:qin;淹:yan;淺:qian;淽:zi;淾:yin;渁:yuan;渂:wen;清:qin;渆:yuan;渊:yuan;渍:zi;渏:yi;渐:jian;渓:xi;渔:yu;渕:yuan;渖:sen;渗:sen;渙:huan;減:jian;渝:yu;渟:tin;温:wen;渫:xie;渮:he;渰:yan;渱:hong;渲:xuan;渵:mao;渶:yin;渷:yan;渹:hong;渻:sen;湅:lian;湆:qi;湇:qi;湏:hui;湑:xu;湓:pen;湔:jian;湕:jian;湘:xian;湙:yi;湚:yin;湛:zan;湜:si;湞:zen;湟:huan;湠:tan;湡:yu;湣:min;湤:si;湦:sen;湧:yong;湮:yan;湯:tan;湲:yuan;湶:quan;湸:lian;湺:xian;湽:zi;湾:wan;湿:si;溁:yin;溅:jian;溆:xu;溋:yin;溍:jin;溎:yan;溏:tan;源:yuan;溑:suo;溒:yuan;溓:lian;溔:yao;溗:cen;溜:liu;溟:min;溡:si;溢:yi;溤:ma;溧:li;溩:wu;溪:xi;溫:wen;溬:qian;溭:ze;溮:si;溯:su;溱:zen;溵:yin;溸:su;溹:suo;溼:si;滃:wen;滈:hao;滉:huan;滊:qi;滋:zi;滍:zi;滎:xin;滑:hua;滓:zi;滙:hui;滛:yin;滜:ze;滞:zi;滟:yan;滢:yin;滧:yao;滩:tan;滪:yu;滯:zi;滰:jian;滲:sen;滽:yong;漀:qin;漁:yu;漄:ya;漆:qi;漇:xi;漌:jin;漐:zi;漒:qian;漓:li;演:yan;漚:ou;漝:xi;漟:tan;漠:mo;漢:han;漣:lian;漩:xuan;漪:yi;漬:zi;漮:kan;漯:luo;漰:pen;漱:su;漲:zan;漳:zan;漵:xu;漶:huan;漸:jian;漹:yan;漻:liao;漾:yan;漿:jian;潁:yin;潂:hong;潄:su;潆:yin;潇:xiao;潊:xu;潋:lian;潌:zi;潏:yu;潓:hui;潕:wu;潚:su;潛:qian;潜:qian;潝:xi;潟:xi;潢:huan;潣:min;潥:su;潦:liao;潧:zen;潩:yi;潪:zi;潫:wan;潬:tan;潭:tan;潻:su;潼:tong;潾:lin;澂:cen;澄:cen;澅:hua;澋:jin;澌:si;澍:su;澎:pen;澏:han;澑:liu;澒:hong;澔:hao;澕:he;澖:xian;澗:jian;澙:xi;澞:yu;澟:lin;澣:huan;澤:ze;澥:xie;澦:yu;澧:li;澨:si;澪:lin;澫:wan;澬:zi;澭:yong;澰:lian;澴:huan;澵:zen;澺:yi;澿:qin;濂:lian;濅:jin;濆:pen;濊:hui;濑:lai;濓:lian;濕:si;濖:su;濙:yin;濚:yin;濜:jin;濝:qi;濠:hao;濥:yin;濦:yin;濪:qin;濬:jun;濳:qian;濴:yin;濺:jian;濼:luo;濽:zan;濿:li;瀁:yan;瀃:si;瀄:zi;瀅:yin;瀇:wan;瀈:hui;瀉:xie;瀋:sen;瀎:mo;瀏:liu;瀐:jian;瀓:cen;瀗:xian;瀙:qin;瀚:han;瀛:yin;瀝:li;瀞:jin;瀟:xiao;瀠:yin;瀣:xie;瀨:lai;瀬:lai;瀭:su;瀮:lian;瀯:yin;瀲:lian;瀴:yin;瀶:lin;瀷:yi;瀸:jian;瀹:yue;瀻:dai;瀼:ran;瀽:jian;灁:yuan;灅:lei;灉:yong;灊:qian;灎:yan;灏:hao;灐:yin;灒:zan;灔:yan;灕:li;灘:tan;灜:yin;灝:hao;灣:wan;灦:xian;灧:yan;灩:yan;灪:yu;灯:den;灰:hui;灱:xiao;灲:xiao;灳:hui;灴:hong;灵:lin;灺:xie;炀:yan;炁:qi;炂:zong;炆:wen;炈:yi;炌:kai;炎:yan;炏:yan;炑:mu;炓:liao;炕:kan;炘:xin;炙:zi;炝:qian;炡:zen;炧:xie;炨:xie;炩:lin;炫:xuan;炭:tan;炴:yan;炵:tong;炻:si;炼:lian;炾:huan;炿:zou;烁:suo;烃:tin;烅:xu;烇:quan;烉:huan;烊:yan;烋:xiao;烍:xian;烎:yin;烏:wu;烐:zou;烑:yao;烒:si;烔:tong;烗:kai;烘:hong;烜:xuan;烝:zen;烟:yan;烠:hui;烣:hui;烩:hui;烫:tan;烬:jin;烯:xi;烲:xie;烴:tin;烶:tin;烷:wan;烹:pen;烻:yan;烼:xu;焁:xi;焂:su;焃:he;焇:xiao;焈:xi;焉:yan;焊:han;焌:jun;焎:xie;焐:wu;焑:yan;焓:han;焔:yan;焕:huan;焛:lin;焟:xi;無:wu;焢:hong;焧:zong;焬:xi;焮:xin;焰:yan;焱:yan;焲:yi;焴:yu;然:ran;焸:xiong;焺:sen;焽:xiong;煁:cen;煂:he;煄:zong;煇:hui;煉:lian;煊:xuan;煋:xin;煌:huan;煎:jian;煐:yin;煔:qian;煕:xi;煖:xuan;煙:yan;煜:yu;煡:jin;煥:huan;煦:xu;煬:yan;煶:si;煻:tan;熀:huan;熁:xie;熂:xi;熃:wu;熄:xi;熆:he;熇:he;熈:xi;熊:xiong;熋:xiong;熎:yao;熑:lian;熒:yin;熓:wu;熖:yan;熗:qian;熘:liu;熙:xi;熞:jian;熟:su;熠:yi;熤:yi;熧:zong;熪:yi;熫:zi;熮:liu;熯:han;熰:ou;熷:zen;熸:jian;熹:xi;熺:xi;熻:xi;熼:yi;熽:xiao;熿:huan;燂:tan;燃:ran;燄:yan;燇:jun;燈:den;燊:sen;燍:si;燎:liao;燏:yu;燐:lin;燑:tong;燕:yan;燙:tan;燚:yi;營:yin;燠:yu;燡:yi;燨:xi;燪:zong;燫:lian;燬:hui;燮:xie;燯:lin;燱:yi;燲:xie;燴:hui;燸:xu;燹:xian;燺:he;燼:jin;燿:yao;爀:he;爄:li;爅:mo;爍:suo;爎:liao;爏:li;爒:liao;爓:yan;爔:xi;爕:xie;爙:ran;爚:yue;爣:tan;爧:lin;爩:yu;爭:zen;爯:cen;爰:yuan;爳:han;爻:yao;牂:zan;牄:qian;牅:yong;牆:qian;牋:jian;牏:yu;牙:ya;牚:cen;牟:mu;牡:mu;牦:mao;牧:mu;物:wu;牪:yan;牭:si;牮:jian;牲:sen;牳:mu;牵:qian;牶:quan;牷:quan;牸:zi;牺:xi;牽:qian;牾:wu;犀:xi;犁:li;犂:li;犈:quan;犌:jia;犍:jian;犔:xi;犖:luo;犘:ma;犛:mao;犝:tong;犟:jian;犠:xi;犡:li;犧:xi;犬:quan;犭:quan;犲:cai;犸:ma;犺:kan;犽:ya;犾:yin;狆:zong;狇:mu;狋:yi;狌:xin;狑:lin;狕:yao;狝:xian;狟:huan;狢:he;狪:tong;狮:si;狰:zen;狱:yu;狳:yu;狶:xi;狸:li;狺:yin;狾:zi;狿:yan;猁:li;猂:han;猃:xian;猄:jin;猇:xiao;猉:qi;猌:yin;猍:lai;猏:jian;猐:qian;猒:yan;猔:zong;猗:yi;猘:zi;猙:zen;猚:ya;猜:cai;猡:luo;猣:zong;猨:yuan;猩:xin;猫:mao;献:xian;猰:ya;猲:he;猳:jia;猺:yao;猽:min;猾:hua;猿:yuan;獁:ma;獂:huan;獃:dai;獄:yu;獅:si;獆:hao;獇:qian;獈:yi;獉:zen;獋:hao;獍:jin;獎:jian;獏:mo;獐:zan;獔:hao;獚:huan;獜:lin;獝:xu;獞:tong;獟:yao;獠:liao;獡:suo;獢:xiao;獩:hui;獫:xian;獬:xie;獮:xian;獻:xian;獽:ran;獾:huan;玀:luo;玁:xian;玂:qi;玄:xuan;玆:zi;玉:yu;玊:su;王:wan;玏:le;玒:hong;玗:yu;玘:qi;玙:yu;玚:yan;玛:ma;玜:hong;玝:wu;玟:min;玡:ya;玥:yue;玩:wan;玪:jian;环:huan;现:xian;玱:qian;玲:lin;玳:dai;玴:yi;玹:xuan;玺:xi;玾:jia;珃:ran;珄:sen;珅:sen;珆:yi;珈:jia;珉:min;珋:liu;珍:zen;珎:zen;珒:jin;珔:jian;珕:li;珗:xian;珘:zou;珚:yan;珜:yan;珝:xu;珞:luo;珟:su;珡:qin;珢:yin;珦:xian;珧:yao;珬:xu;珱:yin;珲:hui;珳:wen;珵:cen;珷:wu;珸:wu;珹:cen;珺:jun;珽:tin;現:xian;琀:han;琁:xuan;琂:yan;琄:xuan;理:li;琉:liu;琊:ya;琋:xi;琌:lin;琍:li;琎:jin;琏:lian;琐:suo;琑:suo;琓:wan;琖:zan;琘:min;琙:yu;琛:cen;琜:lai;琝:min;琞:sen;琟:yu;琤:cen;琦:qi;琪:qi;琬:wan;琰:yan;琳:lin;琴:qin;琹:qin;琻:jin;瑀:yu;瑁:mao;瑄:xuan;瑆:xin;瑇:dai;瑉:min;瑊:jian;瑍:huan;瑎:xie;瑐:jian;瑓:lian;瑔:quan;瑗:yuan;瑛:yin;瑜:yu;瑝:huan;瑞:rui;瑠:liu;瑡:si;瑣:suo;瑤:yao;瑥:wen;瑦:wu;瑧:zen;瑨:jin;瑩:yin;瑪:ma;瑬:liu;瑭:tan;瑮:li;瑲:qian;瑶:yao;瑾:jin;瑿:yi;璂:qi;璃:li;璄:jin;璇:xuan;璉:lian;璋:zan;璌:yin;璎:yin;璏:zi;璑:wu;璒:den;璔:zen;璘:lin;璙:liao;璛:su;璜:huan;璟:jin;璡:jin;璢:liu;璤:hui;璥:jin;璮:tan;璯:hui;環:huan;璵:yu;璶:jin;璹:su;璺:wen;璽:xi;璿:xuan;瓃:lei;瓅:li;瓆:zi;瓈:li;瓉:zan;瓑:li;瓒:zan;瓔:yin;瓖:xian;瓚:zan;瓛:huan;瓡:zi;瓤:ran;瓥:li;瓨:xian;瓫:pen;瓮:wen;瓯:ou;瓴:lin;瓵:yi;甃:zou;甄:zen;甇:yin;甈:qi;甉:xian;甌:ou;甐:lin;甑:zen;甒:wu;甕:wen;甖:yin;甗:yan;甙:dai;甚:sen;甝:han;生:sen;甠:qin;甡:sen;甤:rui;甥:sen;甦:su;甧:sen;用:yong;甬:yong;甲:jia;申:sen;町:tin;画:hua;甼:tin;甽:zen;畂:mu;畄:liu;畆:mu;畎:quan;畒:mu;畕:jian;留:liu;畛:zen;畝:mu;畞:mu;畤:zi;畦:qi;畩:yi;畫:hua;畮:mu;畯:jun;異:yi;畱:liu;畵:hua;畹:wan;畺:jian;畻:cen;畾:lei;疁:liu;疄:lin;疅:jian;疆:jian;疎:su;疏:su;疑:yi;疗:liao;疛:zou;疞:xu;疠:li;疡:yan;疢:cen;疧:qi;疨:ya;疫:yi;疬:li;疭:zong;疷:zi;疹:zen;疻:zi;痂:jia;痃:xuan;症:zen;痈:yong;痉:jin;痊:quan;痌:tong;痍:yi;痐:hui;痑:tan;痒:yan;痔:zi;痖:ya;痙:jin;痚:xiao;痛:tong;痟:xiao;痢:li;痣:zi;痦:wu;痪:huan;痫:xian;痬:yi;痮:zan;痰:tan;痲:ma;痳:ma;痻:min;瘀:yu;瘂:ya;瘆:sen;瘇:zong;瘈:zi;瘉:yu;瘍:yan;瘎:cen;瘐:yu;瘒:wen;瘓:huan;瘕:jia;瘖:yin;瘗:yi;瘜:xi;瘞:yi;瘟:wen;瘣:lei;瘤:liu;瘥:cai;瘫:tan;瘬:zan;瘮:sen;瘰:luo;瘱:yi;瘲:zong;瘴:zan;瘼:mo;瘽:qin;瘾:yin;瘿:yin;癀:huan;療:liao;癅:liu;癇:xian;癊:yin;癋:he;癎:xian;癒:yu;癔:yi;癕:yong;癗:lei;癘:li;癙:su;癛:lin;癝:lin;癞:lai;癢:yan;癣:xuan;癥:zen;癧:li;癩:lai;癬:xuan;癭:yin;癮:yin;癰:yong;癱:tan;癳:luo;登:den;皃:mao;皇:huan;皊:lin;皌:mo;皏:pen;皓:hao;皔:han;皖:wan;皘:qian;皙:xi;皛:xiao;皜:hao;皝:huan;皞:hao;皟:ze;皡:hao;皢:xiao;皥:hao;皨:xin;皩:huan;皪:li;皬:he;皱:zou;皲:jun;皸:jun;皹:jun;皺:zou;皿:min;盀:qi;盁:yin;盂:yu;盅:zong;盆:pen;盇:he;盈:yin;盉:he;益:yi;盌:wan;盍:he;盏:zan;盐:yan;监:jian;盒:he;盓:yu;盛:sen;盞:zan;盠:li;盡:jin;盢:xu;監:jian;盨:xu;盩:zou;盭:li;目:mu;盱:xu;直:zi;盵:qi;盶:yuan;相:xian;盺:xin;盻:xi;盿:min;眀:min;省:sen;眂:si;眊:mao;看:kan;県:xian;眎:si;眏:yin;眐:zen;眑:yao;眒:sen;眕:zen;眘:sen;眙:yi;眚:sen;眜:mo;眞:zen;真:zen;眡:si;眢:yuan;眥:zi;眦:zi;眩:xuan;眮:tong;眳:min;眴:xuan;眹:zen;眻:yan;眼:yan;眽:mo;眾:zong;眿:mo;着:ze;睁:zen;睃:suo;睅:han;睆:huan;睈:cen;睍:xian;睎:xi;睐:lai;睑:jian;睕:wan;睗:si;睙:li;睚:ya;睛:jin;睜:zen;睝:li;睞:lai;睦:mu;睪:yi;睬:cai;睭:zou;睮:yu;睰:ma;睲:xin;睳:hui;睷:jian;睻:xuan;睿:rui;瞀:mao;瞁:xu;瞈:wen;瞋:cen;瞐:mo;瞑:min;瞔:ze;瞕:zan;瞖:yi;瞙:mo;瞠:cen;瞣:wan;瞦:xi;瞪:den;瞫:sen;瞭:liao;瞯:jian;瞰:kan;瞳:tong;瞴:wu;瞵:lin;瞷:jian;瞺:hui;瞻:zan;瞼:jian;矅:yao;矋:lei;矎:xuan;矖:xi;矘:tan;矙:kan;矛:mao;矜:jin;矝:jin;矞:yu;矟:suo;矠:ze;矢:si;矣:yi;矤:sen;知:zi;矧:sen;矨:yin;矪:zou;矰:zen;矱:yue;石:si;矵:qi;矷:zi;矹:wu;矺:ze;矽:xi;码:ma;砅:li;砇:min;砉:hua;砊:kan;砋:zi;砌:qi;砍:kan;砑:ya;砓:ze;研:yan;砚:yan;砛:jin;砞:mo;砡:yu;砢:luo;砧:zen;砪:mu;砰:pen;砱:lin;砳:le;砷:sen;砺:li;砼:tong;砽:yong;砾:li;硂:quan;硊:hui;硍:yin;硎:xin;硏:yan;硑:pen;硒:xi;硕:suo;硘:qin;硝:xiao;硡:hong;硢:yu;硣:xiao;硦:luo;硧:yong;硫:liu;硬:yin;硯:yan;硲:yu;硴:hua;硶:cen;硷:jian;硼:pen;硽:yan;碀:cen;碁:qi;碂:zong;碃:qin;碄:lin;碅:jun;碊:jian;碋:he;碒:yin;碔:wu;碕:qi;碗:wan;碛:qi;碜:cen;碞:yan;碡:zou;碤:yin;碩:suo;碪:zen;碰:pen;碱:jian;碳:tan;碶:qi;碹:xuan;碼:ma;碿:su;磂:liu;磃:si;磄:tan;磆:hua;磊:lei;磎:xi;磏:lian;磔:ze;磘:yao;磜:qi;磞:pen;磟:liu;磡:kan;磣:cen;磤:yin;磥:lei;磧:qi;磨:mo;磩:qi;磫:zong;磬:qin;磳:zen;磴:den;磵:jian;磶:xi;磷:lin;磹:tan;磺:huan;磿:li;礀:jian;礂:xi;礃:zan;礆:jian;礇:yu;礉:he;礋:ze;礌:lei;礒:yi;礓:jian;礖:yu;礛:jian;礜:yu;礢:yan;礥:xian;礧:lei;礨:lei;礩:zi;礪:li;礫:li;礯:yin;礰:li;礳:mo;礷:jian;礹:yan;示:si;礻:si;礼:li;礿:yue;祀:si;祁:qi;祃:ma;祄:xie;祅:yao;祆:xian;祇:qi;祈:qi;祉:zi;祌:zong;祎:yi;祏:si;祑:zi;祗:zi;神:sen;祡:cai;祤:yu;祥:xian;祦:wu;祬:zi;祯:zen;祲:jin;祳:sen;祺:qi;祾:lin;禁:jin;禃:zi;禈:hui;禊:xi;禋:yin;禌:zi;禎:zen;禐:yuan;禑:xu;禒:xian;禓:yan;禔:zi;禕:yi;禗:si;禛:zen;禜:yin;禟:tan;禠:si;禡:ma;禤:xuan;禥:qi;禦:yu;禧:xi;禩:si;禮:li;禲:li;禳:ran;禴:yue;禶:zan;禷:lei;禹:yu;禺:yu;离:li;禼:xie;禽:qin;禾:he;私:si;秄:zi;秇:zi;秈:xian;种:zong;秏:hao;秓:zi;秔:jin;秖:zi;秗:yu;秝:li;秢:lin;秣:mo;秤:cen;秦:qin;秧:yan;秩:zi;秫:su;秭:zi;称:cen;秱:tong;秲:si;秵:yin;秶:zi;秷:zi;移:yi;秽:hui;稀:xi;稉:jin;程:cen;稏:ya;稙:zi;稚:zi;稝:pen;稢:yu;稣:su;稥:xian;稦:yi;稧:xi;種:zong;稯:zong;稰:xu;稱:cen;稳:wen;稴:xian;稵:zi;稶:yu;稸:xu;稹:zen;稺:zi;稼:jia;穅:kan;穆:mu;穉:zi;穌:su;穎:yin;穏:wen;穓:yi;穔:huan;穘:xiao;穜:tong;穢:hui;穣:ran;穥:yu;穩:wen;穪:cen;穰:ran;穲:li;穸:xi;穻:yu;穼:sen;穽:jin;穾:yao;窅:yao;窈:yao;窏:wu;窑:yao;窒:zi;窔:yao;窙:xiao;窚:cen;窣:su;窫:ya;窬:yu;窯:yao;窰:yao;窳:yu;窷:liao;窸:xi;窹:wu;竀:cen;竂:liao;立:li;竍:si;竏:qian;竑:hong;竒:qi;竓:hao;竔:sen;竖:su;站:zan;竛:lin;竞:jin;竟:jin;章:zan;竢:si;竣:jun;竤:hong;童:tong;竧:jin;竩:yi;竪:su;竫:jin;竰:li;竲:cen;竳:den;競:jin;竷:kan;竸:jin;竻:le;竼:pen;竽:yu;笂:wan;笉:qin;笌:ya;笎:yuan;笐:han;笑:xiao;笒:cen;笕:jian;笖:yi;笙:sen;笠:li;笢:min;笥:si;笫:zi;笭:lin;笮:ze;笳:jia;笶:si;笷:mao;笺:jian;笽:min;笿:luo;筃:yin;筄:yao;筅:xian;等:den;筋:jin;筌:quan;筒:tong;筕:han;筗:zong;筙:lai;筝:zen;筣:li;筧:jian;筨:han;筩:tong;筫:zi;筬:cen;筮:si;筱:xiao;筳:tin;筵:yan;签:qian;筿:xiao;简:jian;箂:lai;箃:zou;箊:yu;箋:jian;箏:zen;箐:jin;箒:zou;箖:lin;箘:jun;箝:qian;箞:quan;箟:jun;箢:yuan;箦:ze;箩:luo;箫:xiao;箭:jian;箮:xuan;箱:xian;箲:xian;箴:zen;箵:xin;箷:si;箹:yue;箼:wu;箾:xiao;篁:huan;篂:xin;篊:hong;篏:qian;篒:yi;篕:he;篖:tan;篗:yue;篜:zen;篟:qian;篠:xiao;篥:li;篬:qian;篯:jian;篱:li;篲:hui;篶:yan;篷:pen;篸:zan;篽:yu;簀:ze;簃:yi;簌:su;簑:suo;簔:suo;簕:le;簘:xiao;簝:liao;簡:jian;簢:min;簤:dai;簦:den;簧:huan;簪:zan;簫:xiao;簭:si;簮:zan;簯:qi;簱:qi;簷:yan;簽:qian;簾:lian;籀:zou;籁:lai;籂:si;籅:yu;籆:yue;籇:hao;籈:zen;籎:yi;籏:qi;籒:zou;籕:zou;籖:qian;籛:jian;籝:yin;籞:yu;籟:lai;籢:lian;籤:qian;籥:yue;籦:zong;籨:lian;籬:li;籮:luo;籯:yin;籰:yue;籲:yu;籶:sen;籷:ze;籸:sen;籺:he;类:lei;籼:xian;籽:zi;粀:zan;粁:qian;粅:wu;粇:kan;粌:yin;粍:ze;粒:li;粖:yu;粙:zou;粛:su;粝:li;粞:xi;粟:su;粠:hong;粡:tong;粢:zi;粤:yue;粥:zou;粦:lin;粭:he;粮:lian;粯:xian;粱:lian;粳:jin;粴:li;粵:yue;粸:qi;粻:zan;粼:lin;粽:zong;精:jin;糀:hua;糁:sen;糂:sen;糃:tan;糈:xu;糉:zong;糋:jian;糌:zan;糎:li;糏:xie;糖:tan;糘:jia;糛:tan;糠:kan;糡:jian;糢:mo;糦:xi;糧:lian;糨:jian;糫:huan;糬:su;糭:zong;糮:xian;糲:li;糹:si;系:xi;糽:zen;紂:zou;約:yue;紅:hong;紆:yu;紇:he;紈:wan;紊:wen;紋:wen;紎:zi;紓:su;紖:zen;紘:hong;紙:zi;紟:jin;素:su;索:suo;紧:jin;紩:zi;紪:qi;紫:zi;紭:hong;累:lei;細:xi;紲:xie;紳:sen;紷:lin;紻:yan;紿:dai;絁:si;終:zong;絃:xian;絈:mo;絉:su;経:jin;絎:han;絏:xie;絟:quan;絡:luo;絢:xuan;絤:xian;絧:tong;絪:yin;絫:lei;絬:xie;絮:xu;統:tong;絲:si;絳:jian;絴:xian;絵:hui;絷:zi;絸:jian;絻:wen;絼:zen;絾:cen;綀:su;綂:tong;綃:xiao;綄:huan;綅:qin;綇:xu;綊:xie;綋:hong;綌:xi;綎:tin;經:jin;綕:zi;綖:yan;続:xu;綜:zong;綝:cen;綟:li;綡:jin;綣:quan;綥:qi;綦:qi;綩:wan;綪:qian;綫:xian;綮:qin;綰:wan;網:wan;綵:cai;綹:liu;綺:qi;綻:zan;綾:lin;緀:qi;緃:zong;緅:zou;緆:xi;緇:zi;緈:xin;緉:lian;緊:jin;緌:rui;緍:min;緎:yu;総:zong;緒:xu;緓:yin;緕:zi;緖:xu;緗:xian;緘:jian;線:xian;緟:zong;緡:min;緣:yuan;緤:xie;緦:si;緩:huan;緫:zong;緳:xie;練:lian;緵:zong;緸:yin;緻:zi;緽:cen;緿:dai;縀:xie;縁:yuan;縂:zong;縃:xu;縄:sen;縈:yin;縉:jin;縊:yi;縐:zou;縑:jian;縓:quan;縘:xi;縝:zen;縣:xian;縤:su;縥:zen;縦:zong;縨:huan;縩:cai;縭:li;縮:suo;縯:yan;縰:xi;縱:zong;縲:lei;縴:qian;縶:zi;縸:mo;縺:lian;縼:xuan;總:zong;繄:yi;繇:yao;繈:qian;繉:sen;繊:xian;繌:zong;繎:ran;繏:xuan;繒:zen;織:zi;繗:lin;繚:liao;繝:jian;繠:rui;繢:hui;繣:hua;繥:xi;繦:qian;繧:wen;繩:sen;繪:hui;繫:xi;繭:jian;繮:jian;繯:huan;繲:xie;繶:yi;繹:yi;繻:xu;繾:qian;纃:zi;纄:pen;纅:yao;纆:mo;纇:lei;纈:xie;續:xu;纍:lei;纎:xian;纓:yin;纔:cai;纕:ran;纖:xian;纙:luo;纚:li;纝:lei;纞:lian;纟:si;纡:yu;红:hong;纣:zou;纤:xian;纥:he;约:yue;纨:wan;纮:hong;纵:zong;纸:zi;纹:wen;纼:zen;纾:su;线:xian;绁:xie;练:lian;绅:sen;细:xi;织:zi;终:zong;绉:zou;绎:yi;经:jin;绐:dai;绗:han;绘:hui;绚:xuan;绛:jian;络:luo;统:tong;绡:xiao;绤:xi;绪:xu;绫:lin;绬:yin;续:xu;绮:qi;绳:sen;绺:liu;绻:quan;综:zong;绽:zan;绾:wan;缁:zi;缃:xian;缄:jian;缊:wen;缋:hui;缌:si;缐:xian;缓:huan;缗:min;缘:yuan;缙:jin;缜:zen;缡:li;缢:yi;缣:jian;缧:lei;缨:yin;缩:suo;缬:xie;缭:liao;缯:zen;缰:jian;缱:qian;缳:huan;缷:xie;缿:xian;罂:yin;罃:yin;罄:qin;罈:tan;罉:cen;罊:qi;罋:wen;罌:yin;罍:lei;罎:tan;网:wan;罒:wan;罓:wan;罔:wan;罕:han;罖:wan;罗:luo;罙:sen;罞:mao;罠:min;罧:sen;罨:yan;罭:yu;置:zi;署:su;罳:si;罵:ma;罶:liu;罹:li;罾:zen;羀:liu;羅:luo;羊:yan;羌:qian;羏:yan;羐:lin;羕:yan;羗:qian;羘:zan;羚:lin;羛:yi;羟:qian;羠:yi;羡:xian;羥:qian;羦:huan;羧:suo;羨:xian;義:yi;羫:qian;羬:qian;羭:yu;羰:tan;羱:yuan;羲:xi;羷:lian;羸:lei;羻:qian;羽:yu;羾:hong;羿:yi;翁:wen;翃:hong;翊:yi;翌:yi;翎:lin;翏:liu;翐:zi;習:xi;翓:xie;翔:xian;翕:xi;翖:xi;翙:hui;翚:hui;翛:xiao;翝:hong;翞:jian;翦:jian;翧:xuan;翪:zong;翫:wan;翬:hui;翮:he;翯:he;翰:han;翳:yi;翴:lian;翷:lin;翸:pen;翼:yi;翽:hui;翾:xuan;耀:yao;耄:mao;者:ze;耆:qi;耒:lei;耓:tin;耔:zi;耗:hao;耜:si;耞:jia;耥:tan;耦:ou;耩:jian;耱:mo;耴:yi;耹:qin;耾:hong;聀:zi;聄:zen;聆:lin;聇:zen;聊:liao;职:zi;聐:ya;聓:xu;联:lian;聕:hao;聖:sen;聙:jin;聞:wen;聟:xu;聤:tin;聨:lian;聫:lian;聬:wen;聮:lian;聯:lian;聲:sen;聴:tin;職:zi;聼:tin;聽:tin;聿:yu;肀:yu;肂:si;肃:su;肄:yi;肅:su;肆:si;肊:yi;肋:lei;肒:huan;肓:huan;肖:xiao;肘:zou;肙:yuan;肞:cai;肢:zi;肣:han;肩:jian;肰:ran;育:yu;肳:wen;肴:yao;肵:qi;肷:qian;肸:xi;肹:xi;肼:jin;肾:sen;肿:zong;胀:zan;胁:xie;胂:sen;胄:zou;胑:zi;胔:zi;胗:zen;胘:xian;胛:jia;胜:sen;胝:zi;胟:mu;胤:yin;胥:xu;胦:yan;胫:jin;胭:yan;胰:yi;胷:xiong;胸:xiong;胾:zi;脀:zen;脂:zi;脅:xie;脇:xie;脈:mai;脉:mai;脋:xie;脏:zan;脐:qi;脕:wan;脗:wen;脘:wan;脛:jin;脡:tin;脤:sen;脥:jia;脪:xin;脭:cen;脶:luo;脷:li;脸:lian;脹:zan;脼:lian;腈:jin;腌:yan;腎:sen;腔:qian;腕:wan;腙:zong;腡:luo;腢:ou;腥:xin;腧:su;腫:zong;腰:yao;腱:jian;腴:yu;腵:jia;腺:xian;膁:qian;膅:tan;膆:su;膉:yi;膋:liao;膎:xie;膒:ou;膙:jian;膛:tan;膜:mo;膝:xi;膡:yin;膣:zi;膦:lin;膧:tong;膨:pen;膫:liao;膮:xiao;膱:zi;膴:wu;膷:xian;膺:yin;臁:lian;臃:yong;臆:yi;臉:lian;臍:qi;臓:zan;臔:xian;臖:xin;臙:yan;臝:luo;臟:zan;臣:cen;臤:qian;臧:zan;臨:lin;自:zi;至:zi;致:zi;臶:jian;臸:zi;臻:zen;臽:xian;臾:yu;舀:yao;舁:yu;舃:xi;舄:xi;舆:yu;與:yu;興:xin;舋:xin;舐:si;舑:tan;舒:su;舓:si;舕:tan;舙:hua;舞:wu;舟:zou;舣:yi;航:han;舯:zong;舰:jian;舲:lin;舴:ze;舷:xian;舾:xi;艃:li;艅:yu;艇:tin;艈:yu;艎:huan;艒:mu;艗:yi;艜:dai;艞:yao;艠:den;艢:qian;艤:yi;艦:jian;艩:qi;良:lian;艰:jian;艱:jian;艳:yan;艶:yan;艷:yan;艺:yi;艻:le;芃:pen;芄:wan;芅:yi;芆:cai;芊:qian;芋:yu;芌:yu;芎:xiong;芑:qi;芓:zi;芔:hui;芖:zi;芗:xian;芜:wu;芝:zi;芞:qi;芠:wen;芡:qian;芧:xu;芩:qin;芪:qi;芫:yuan;芮:rui;芯:xin;花:hua;芴:wu;芷:zi;芹:qin;芼:mao;芽:ya;苀:han;苅:yi;苈:li;苋:xian;苏:su;苑:yuan;苒:ran;苓:lin;苘:qin;苙:li;苚:yong;苜:mu;苠:min;苡:yi;苢:yi;苭:yao;苮:xian;苰:hong;英:yin;苼:sen;茂:mao;茅:mao;茆:mao;茈:zi;茉:mo;茊:zi;茋:zi;茎:jin;茒:yuan;茔:yin;茗:min;茘:li;茚:yin;茜:qian;茝:cai;茞:cen;茟:yu;茠:hao;茡:zi;茣:wu;茧:jian;茰:yu;茲:zi;茳:jian;茴:hui;茵:yin;茼:tong;茽:zong;茾:qian;荁:huan;荃:quan;荆:jin;荇:xin;荊:jin;荐:jian;荑:yi;荒:huan;荔:li;荕:jin;荗:su;荚:jia;荟:hui;荠:qi;荢:zi;荥:yin;荦:luo;荧:yin;荨:qian;荩:jin;荫:yin;荬:mai;荭:hong;荮:zou;药:yao;荲:li;荶:yin;荷:he;荿:cen;莀:cen;莁:wu;莃:xi;莅:li;莈:mo;莉:li;莏:suo;莐:cen;莑:pen;莕:xin;莖:jin;莘:sen;莙:jun;莚:yan;莛:tin;莞:wan;莟:han;莢:jia;莣:wan;莧:xian;莫:mo;莬:wen;莯:mu;莰:kan;莱:lai;莲:lian;莳:si;莶:xian;莹:yin;莺:yin;菀:wan;菁:jin;菅:jian;菆:zou;菌:jun;菏:he;菑:zi;菚:zan;菜:cai;菞:li;菡:han;菣:qin;菥:xi;菦:qin;菫:jin;華:hua;菱:lin;菳:qin;菵:wan;菷:zou;菸:yan;菺:jian;菻:lin;菼:tan;菽:su;萁:qi;萂:he;萈:huan;萊:lai;萋:qi;萑:huan;萒:yan;萓:yi;萕:qi;萖:wan;萙:zen;萝:luo;萟:yi;萤:yin;营:yin;萦:yin;萧:xiao;萫:xian;萬:wan;萭:yu;萮:yu;萰:lian;萱:xuan;萲:xuan;萸:yu;萺:mao;落:luo;萾:yin;葁:jian;葈:xi;葌:jian;葏:jin;葐:pen;葒:hong;葓:hong;葕:xin;葘:zi;葙:xian;葚:sen;葝:qin;葟:huan;葠:sen;葤:zou;葥:qian;葬:zan;葭:jia;葯:yao;葰:jun;葲:quan;葴:zen;葶:tin;葸:xi;葹:si;葺:qi;葼:zong;葽:yao;葾:yuan;蒁:su;蒅:ran;蒈:kai;蒊:hua;蒋:jian;蒏:yong;蒑:yin;蒒:si;蒔:si;蒖:zen;蒚:li;蒝:yuan;蒞:li;蒠:xi;蒣:xu;蒥:liu;蒨:qian;蒬:yuan;蒮:yu;蒴:suo;蒵:xi;蒸:zen;蒹:jian;蒿:hao;蓁:zen;蓄:xu;蓅:liu;蓆:xi;蓊:wen;蓍:si;蓎:tan;蓏:luo;蓑:suo;蓒:xuan;蓔:yao;蓗:zong;蓠:li;蓡:sen;蓣:yu;蓤:lin;蓥:yin;蓦:mo;蓩:mao;蓪:tong;蓬:pen;蓮:lian;蓰:xi;蓲:xu;蓳:jin;蓹:yu;蓺:yi;蓻:zi;蓼:liao;蓿:xu;蔁:zan;蔂:lei;蔃:qian;蔅:yan;蔆:lin;蔊:han;蔌:su;蔗:ze;蔘:sen;蔙:xuan;蔠:zong;蔡:cai;蔣:jian;蔧:hui;蔩:yin;蔪:jian;蔬:su;蔭:yin;蔯:cen;蔳:qian;蔴:ma;蔵:zan;蔶:ze;蔷:qian;蔹:lian;蔺:lin;蔾:li;蕁:qian;蕂:sen;蕅:ou;蕊:rui;蕋:rui;蕌:lei;蕍:yu;蕐:hua;蕑:jian;蕒:mai;蕙:hui;蕤:rui;蕥:ya;蕦:xu;蕪:wu;蕬:si;蕭:xiao;蕮:xi;蕰:wen;蕲:qi;蕳:jian;蕶:lin;蕷:yu;蕹:wen;蕻:hong;蕼:si;蕾:lei;蕿:xuan;薁:yu;薂:xi;薃:hao;薅:hao;薈:hui;薉:hui;薌:xian;薍:wan;薏:yi;薑:jian;薓:sen;薔:qian;薕:lian;薗:yuan;薚:tan;薝:zan;薟:xian;薢:xie;薤:xie;薥:su;薦:jian;薨:hong;薪:xin;薬:yao;薯:su;薳:yuan;薵:zou;薼:cen;薽:zen;藀:yin;藃:xiao;藄:qi;藆:jian;藇:yu;藎:jin;藒:qi;藓:xian;藔:liao;藕:ou;藖:xian;藗:su;藙:yi;藚:xu;藛:xie;藜:li;藝:yi;藟:lei;藢:zi;藥:yao;藦:mo;藧:huan;藫:tan;藰:liu;藱:hui;藲:ou;藶:li;藷:su;藺:lin;藼:xuan;藽:qin;藾:lai;蘁:wu;蘂:rui;蘃:rui;蘄:qi;蘇:su;蘌:yu;蘐:xuan;蘑:mo;蘓:su;蘕:pen;蘘:ran;蘙:yi;蘚:xian;蘛:yu;蘝:lian;蘞:lian;蘟:yin;蘠:qian;蘡:yin;蘤:hua;蘥:yue;蘦:lin;蘨:yao;蘱:lei;蘲:lei;蘳:hui;蘵:zi;蘸:zan;蘺:li;蘽:lei;蘿:luo;虃:jian;虆:lei;虇:quan;虈:xiao;虉:yi;虒:si;虓:xiao;虔:qian;虗:xu;虚:xu;虛:xu;虞:yu;號:hao;虤:yan;虥:zan;虦:zan;虩:xi;虪:su;虱:si;虴:ze;虶:yu;虸:zi;虹:hong;虺:hui;虿:cai;蚀:si;蚁:yi;蚂:ma;蚃:xian;蚈:qian;蚉:wen;蚊:wen;蚋:rui;蚎:yue;蚏:yue;蚐:jun;蚑:qi;蚒:tong;蚓:yin;蚔:qi;蚖:yuan;蚘:hui;蚙:qin;蚚:qi;蚛:zong;蚜:ya;蚝:hao;蚞:mu;蚟:wan;蚢:han;蚦:ran;蚬:xian;蚮:dai;蚶:han;蚸:li;蚺:ran;蚿:xian;蛅:zan;蛉:lin;蛍:yin;蛎:li;蛏:cen;蛔:hui;蛕:hui;蛘:yan;蛜:yi;蛝:xian;蛠:li;蛡:yi;蛦:yi;蛧:wan;蛨:mo;蛭:zi;蛰:ze;蛱:jia;蛳:si;蛴:qi;蛵:xin;蛹:yong;蛺:jia;蛿:han;蜀:su;蜁:xuan;蜃:sen;蜄:sen;蜆:xian;蜇:ze;蜈:wu;蜊:li;蜎:yuan;蜒:yan;蜓:tin;蜖:hui;蜘:zi;蜙:zong;蜝:qi;蜞:qi;蜟:yu;蜠:jun;蜣:qian;蜤:si;蜥:xi;蜧:li;蜬:han;蜭:han;蜮:yu;蜴:yi;蜵:yuan;蜶:suo;蜷:quan;蜸:qian;蜹:rui;蜻:qin;蜽:lian;蜿:wan;蝄:wan;蝆:yan;蝇:yin;蝎:xie;蝏:tin;蝐:mao;蝑:xu;蝓:yu;蝕:si;蝖:xuan;蝗:huan;蝘:yan;蝝:yuan;蝢:xie;蝥:mao;蝧:yin;蝨:si;蝪:tan;蝬:zong;蝯:yuan;蝳:dai;蝷:li;蝿:yin;螀:jian;螄:si;螅:xi;螇:xi;螈:yuan;螉:wen;螊:lian;螐:wu;螒:han;螓:qin;螔:yi;螖:hua;螗:tan;螘:yi;螛:he;螞:ma;螟:min;螠:yi;螡:wen;螢:yin;螤:zong;螧:qi;螫:si;螲:zi;螳:tan;螴:cen;螸:yu;螹:jian;螺:luo;螼:qin;螽:zong;螾:yin;螿:jian;蟁:wen;蟂:xiao;蟃:wan;蟄:ze;蟅:ze;蟆:ma;蟇:ma;蟉:liu;蟊:mao;蟋:xi;蟍:li;蟏:xiao;蟑:zan;蟓:xian;蟔:mo;蟖:si;蟙:zi;蟚:pen;蟛:pen;蟟:liao;蟢:xi;蟥:huan;蟪:hui;蟫:yin;蟰:xiao;蟱:wu;蟴:si;蟶:cen;蟸:li;蟹:xie;蟻:yi;蟼:jin;蟿:qi;蠁:xian;蠃:luo;蠄:qin;蠅:yin;蠆:cai;蠇:li;蠉:xuan;蠊:lian;蠌:ze;蠍:xie;蠏:xie;蠐:qi;蠒:jian;蠔:hao;蠚:he;蠝:lei;蠠:min;蠡:li;蠣:li;蠨:xiao;蠫:li;蠳:yin;蠴:su;蠵:xi;蠸:quan;衁:huan;衅:xin;衆:zong;衇:mai;衋:xi;行:xin;衍:yan;衎:kan;衏:yuan;衑:lin;衒:xuan;術:su;衔:xian;衕:tong;衖:xian;衘:xian;衙:ya;衣:yi;衤:yi;衧:yu;衪:yi;衬:cen;衳:zong;衶:zong;衷:zong;衹:zi;衺:xie;衻:ran;衼:zi;衾:qin;衿:jin;袀:jun;袁:yuan;袃:cai;袆:hui;袇:ran;袈:jia;袊:lin;袋:dai;袎:yao;袒:tan;袔:he;袗:zen;袘:yi;袟:zi;袠:zi;袡:ran;袣:yi;袤:mao;袨:xuan;袩:ze;袬:yu;袭:xi;袶:pen;袷:jia;袸:jian;裀:yin;裁:cai;裄:han;裇:xu;裋:su;裌:jia;裎:cen;裏:li;裑:sen;裔:yi;裕:yu;裖:zen;裗:liu;裛:yi;裡:li;裢:lian;裣:lian;裥:jian;裫:yuan;裬:lin;裲:lian;裷:yuan;裸:luo;裺:yan;製:zi;裿:yi;褀:qi;褄:qi;褉:xie;褐:he;褑:yuan;褕:yu;褗:yan;褘:hui;褤:yuan;褨:suo;褮:yin;褰:qian;褳:lian;褵:li;褶:ze;褷:si;褹:yi;褻:xie;褼:xian;襁:qian;襂:sen;襄:xian;襇:jian;襉:jian;襐:xian;襑:xin;襗:ze;襝:lian;襟:jin;襡:su;襢:tan;襧:zi;襩:su;襫:si;襭:xie;襯:cen;襰:lai;襲:xi;襳:xian;襵:ze;襶:dai;襸:zan;襹:si;襺:jian;襼:yi;襾:ya;西:xi;覀:ya;要:yao;覃:qin;覈:he;見:jian;覎:yan;覒:mao;視:si;覗:si;覙:zen;覝:lian;覞:yao;覟:zi;覠:jun;覡:xi;覤:xi;覦:yu;親:qin;覭:min;覮:yin;覱:zan;覲:jin;覴:den;覵:jian;覶:luo;覸:jian;覼:luo;覾:sen;见:jian;觃:yan;视:si;觋:xi;觎:yu;觐:jin;觔:jin;觗:zi;觜:zi;觟:hua;觠:quan;觢:si;觪:xin;觫:su;觯:zi;觲:xin;觶:zi;觹:xi;觺:yi;觻:li;觽:xi;觾:yan;觿:xi;言:yan;訁:yan;訇:hong;訌:hong;訍:cai;訏:xu;訔:yin;訖:qi;訚:yin;訝:ya;訞:yao;訠:sen;訡:yin;訢:xin;訤:xiao;訦:cen;訨:zi;訩:xiong;訫:xin;訮:yan;許:xu;訲:yi;訳:yi;訴:su;訶:he;訷:sen;訸:he;訹:xu;診:zen;証:zen;訾:zi;訿:zi;詀:zan;詃:jian;詅:lin;詇:yan;詈:li;詋:zou;詍:yi;詏:yao;詒:yi;詗:xiong;詟:ze;詠:yong;詡:xu;詣:yi;詤:huan;詥:he;試:si;詨:xiao;詩:si;詮:quan;詯:hui;話:hua;詳:xian;詵:sen;詷:tong;詹:zan;詺:min;詻:luo;詼:hui;詽:yan;詾:xiong;誃:yi;誄:lei;誈:wu;誉:yu;誌:zi;誓:si;誔:tin;誛:qin;語:yu;誟:xiao;誠:cen;誢:xian;誣:wu;誤:wu;誨:hui;誩:jin;說:suo;誫:zen;説:yue;誮:hua;誵:xiao;誷:wan;誸:xian;誼:yi;誾:yin;諃:cen;諆:qi;談:tan;請:qin;諍:zen;諎:ze;諏:zou;諐:qian;諒:lian;諓:jian;諕:hao;諗:sen;諙:hua;諛:yu;諝:xu;諟:si;諠:xuan;諡:si;諣:hua;諥:zong;諧:xie;諪:tin;諫:jian;諬:qi;諭:yu;諮:zi;諰:xi;諱:hui;諲:yin;諴:xian;諶:cen;諹:yan;諺:yan;諻:huan;諼:xuan;諿:xu;謃:xin;謅:zou;謇:jian;謊:huan;謍:yin;謏:xiao;謑:xi;謒:qian;謓:cen;謖:su;謙:qian;謚:si;講:jian;謜:yuan;謝:xie;謞:he;謠:yao;謡:yao;謣:yu;謦:qin;謧:li;謨:mo;謩:mo;謫:ze;謭:jian;謮:ze;謰:lian;謳:ou;謵:xi;謹:jin;謺:ze;謻:yi;謽:jian;譀:han;譁:hua;譃:xu;譄:zen;譆:xi;證:zen;譍:yin;譓:hui;譕:wu;譖:zen;識:si;譚:tan;譛:jian;譝:sen;譞:xuan;譠:tan;譣:xian;警:jin;譧:zan;譩:yi;譫:zan;譭:hui;譮:hua;譯:yi;議:yi;譲:ran;譴:qian;譸:zou;譹:hao;譻:yin;譼:jian;譽:yu;譾:jian;譿:hui;讁:ze;讃:zan;讄:lei;讅:sen;讈:li;讉:yi;讋:ze;讌:yan;讑:yao;讓:ran;讔:yin;讖:cen;讗:xie;讙:huan;讚:zan;讛:yi;讝:zan;讞:yan;讠:yan;讧:hong;让:ran;讫:qi;议:yi;讲:jian;讳:hui;讴:ou;讶:ya;许:xu;讻:xiong;证:zen;诃:he;识:si;诇:xiong;诉:su;诊:zen;诌:zou;译:yi;诒:yi;诔:lei;试:si;诗:si;诙:hui;诚:cen;诜:sen;话:hua;诠:quan;诣:yi;诤:zen;详:xian;诩:xu;诪:zou;诬:wu;语:yu;误:wu;诲:hui;说:suo;请:qin;诹:zou;谀:yu;谂:sen;谅:lian;谈:tan;谉:sen;谊:yi;谌:cen;谎:huan;谏:jian;谐:xie;谕:yu;谖:xuan;谘:zi;谚:yan;谞:xu;谟:mo;谡:su;谢:xie;谣:yao;谥:si;谦:qian;谨:jin;谪:ze;谫:jian;谭:tan;谮:zen;谳:yan;谴:qian;谵:zan;谶:cen;谸:qian;谹:hong;谼:hong;谽:han;谾:hong;谿:xi;豀:xi;豂:liao;豃:han;豇:jian;豈:qi;豊:li;豋:den;豌:wan;豎:su;豏:xian;豑:zi;豒:zi;豓:yan;豔:yan;豕:si;豗:hui;豙:yi;豛:yi;豜:jian;象:xian;豢:huan;豣:jian;豨:xi;豪:hao;豫:yu;豭:jia;豯:xi;豱:wen;豲:huan;豵:zong;豷:yi;豸:zi;豺:cai;貃:mo;貄:si;貆:huan;貈:mo;貉:mo;貊:mo;貌:mao;貍:li;貐:yu;貑:jia;貓:mao;貕:xi;貖:yi;貘:mo;貚:tan;貛:huan;貞:zen;財:cai;貣:dai;貤:yi;貥:han;貦:wan;貪:tan;責:ze;貭:zi;貰:si;貲:zi;買:mai;貸:dai;貹:sen;貽:yi;貿:mao;賀:he;賃:lin;賄:hui;資:zi;賈:jia;賉:xu;賍:zan;賎:jian;賏:yin;賐:jun;賑:zen;賘:zan;賙:zou;賚:lai;賛:zan;賝:cen;賢:xian;賣:mai;賤:jian;質:zi;賬:zan;賮:jin;賯:xiong;賴:lai;賸:sen;賾:ze;賿:liao;贀:yi;贂:cen;贃:wan;贄:zi;贈:zen;贊:zan;贋:yan;贎:wan;贏:yin;贐:jin;贒:xian;贓:zan;贖:su;贗:yan;贙:xuan;贜:zan;贞:zen;贠:yuan;财:cai;责:ze;贤:xian;账:zan;质:zi;贪:tan;贱:jian;贳:si;贷:dai;贸:mao;贺:he;贻:yi;贽:zi;贾:jia;贿:hui;赀:zi;赁:lin;赃:zan;资:zi;赆:jin;赈:zen;赉:lai;赎:su;赒:zou;赖:lai;赜:ze;赝:yan;赞:zan;赠:zen;赢:yin;赥:xi;赨:tong;赩:xi;赪:cen;赫:he;赬:cen;赭:ze;赯:tan;走:zou;赱:zou;赲:li;起:qi;赺:yin;赻:xian;赼:zi;赾:qin;趁:cen;趂:cen;趇:xi;趈:zan;越:yue;趑:zi;趖:suo;趘:xi;趚:su;趛:yin;趝:jian;趟:tan;趦:zi;趪:huan;趯:yue;趱:zan;趲:zan;趻:cen;趼:jian;趾:zi;跀:yue;跂:qi;跃:yue;跄:qian;跇:yi;跈:jian;跉:lin;跏:jia;跖:zi;跞:luo;跠:yi;跢:dai;跣:xian;跧:quan;跭:xian;跱:zi;跲:jia;跴:cai;践:jian;跹:xian;跾:su;踁:jin;踃:xiao;踇:mu;踈:su;踉:lian;踊:yong;踐:jian;踠:wan;踡:quan;踦:yi;踨:zong;踩:cai;踪:zong;踫:pen;踬:zi;踭:zen;踯:zi;踰:yu;踴:yong;踵:zong;踷:ze;踸:cen;踺:jian;踼:tan;蹇:jian;蹊:qi;蹌:qian;蹓:liu;蹔:zan;蹘:liao;蹚:tan;蹛:dai;蹜:su;蹝:xi;蹠:zi;蹡:qian;蹤:zong;蹥:lian;蹬:den;蹭:cen;蹮:xian;蹱:zong;蹸:lin;蹽:liao;躌:wu;躍:yue;躏:lin;躑:zi;躒:li;躓:zi;躙:lin;躚:xian;躞:xie;躟:ran;躠:xie;躧:xi;躪:lin;身:sen;躶:luo;躺:tan;躽:yan;躿:kan;軄:zi;軅:yan;軈:yin;軉:yu;軋:ya;軍:jun;軏:yue;軐:xin;軑:dai;軒:xuan;軗:su;軙:cen;軚:dai;軝:qi;軞:mao;軡:qian;軣:hong;軨:lin;軩:dai;軫:zen;軮:yan;軯:pen;軸:zou;軹:zi;軺:yao;軼:yi;軽:qin;軾:si;輆:kai;輇:quan;輈:zou;輊:zi;輌:lian;輍:yu;輐:wan;輑:yin;輒:ze;輓:wan;輕:qin;輖:zou;輘:lin;輙:ze;輚:han;輛:lian;輜:zi;輝:hui;輞:wan;輡:kan;輢:yi;輣:pen;輤:qian;輬:lian;輰:yan;輱:xian;輷:hong;輸:su;輺:zi;輼:wen;輾:zan;輿:yu;轀:wen;轃:zen;轅:yuan;轍:ze;轏:zan;轔:lin;轗:kan;轘:huan;轙:yi;轝:yu;轞:jian;轟:hong;轠:lei;轢:li;轣:li;轥:lin;轧:ya;轩:xuan;轪:dai;轰:hong;轴:zou;轵:zi;轶:yi;轸:zen;轹:li;轺:yao;轻:qin;轼:si;轾:zi;辀:zou;辁:quan;辄:ze;辆:lian;辉:hui;辋:wan;辌:lian;辎:zi;辒:wen;输:su;辕:yuan;辙:ze;辚:lin;辛:xin;辰:cen;辴:zen;辷:yi;辻:si;込:yu;辽:liao;迁:qian;迂:yu;迃:yu;迄:qi;迆:yi;迈:mai;迉:qi;迋:wan;迎:yin;近:jin;迒:han;迓:ya;迕:wu;这:ze;进:jin;远:yuan;连:lian;迣:zi;迤:yi;迦:jia;迧:cen;迨:dai;迮:ze;述:su;迱:yi;迳:jin;迴:hui;迻:yi;适:si;选:xuan;逍:xiao;逕:jin;逘:yi;這:ze;通:tong;逜:wu;逝:si;逞:cen;速:su;連:lian;逤:suo;逥:hui;逦:li;逨:lai;逭:huan;逮:dai;週:zou;進:jin;逳:yu;逸:yi;逺:yuan;逻:luo;逾:yu;遃:yan;遇:yu;遈:si;遉:zen;遑:huan;遗:yi;遙:yao;遛:liu;遠:yuan;遡:su;遣:qian;遤:ma;遥:yao;遧:zan;適:si;遬:su;遮:ze;遴:lin;遷:qian;選:xuan;遹:yu;遺:yi;遼:liao;遾:si;邀:yao;邁:mai;邂:xie;還:huan;邅:zan;邌:li;邍:yuan;邎:yao;邏:luo;邐:li;邑:yi;邒:tin;邓:den;邔:qi;邕:yong;邗:han;邘:yu;邜:xi;邟:kan;邢:xin;邤:xin;邥:sen;邧:yuan;邪:xie;邬:wu;邯:han;邹:zou;邻:lin;邿:si;郁:yu;郃:he;郄:xi;郅:zi;郇:huan;郉:xin;郋:xi;郏:jia;郑:zen;郔:yan;郕:cen;郚:wu;郝:hao;郟:jia;郡:jun;郢:yin;郤:xi;郦:li;郩:xiao;郪:qi;郬:qin;郮:zou;郯:tan;郰:zou;郲:lai;郴:cen;郷:xian;郺:yong;郼:yi;郾:yan;鄃:su;鄅:yu;鄉:xian;鄊:xian;鄌:tan;鄍:min;鄎:xi;鄑:zi;鄒:zou;鄓:yi;鄔:wu;鄕:xian;鄗:hao;鄘:yong;鄚:mao;鄝:liao;鄞:yin;鄢:yan;鄣:zan;鄦:xu;鄧:den;鄫:zen;鄭:zen;鄮:mao;鄰:lin;鄹:zou;鄻:lian;鄼:zan;鄿:qi;酀:yan;酂:zan;酃:lin;酄:huan;酅:xi;酇:zan;酈:li;酎:zou;酏:yi;酑:yu;酓:yan;酕:mao;酗:xu;酙:zen;酛:yuan;酣:han;酥:su;酩:min;酮:tong;酯:zi;酰:xian;酱:jian;酲:cen;酳:yin;酹:lei;酽:yan;醃:yan;醆:zan;醈:tan;醎:xian;醑:xu;醒:xin;醓:tan;醛:quan;醟:yong;醣:tan;醤:jian;醧:yu;醨:li;醫:yi;醬:jian;醯:xi;醰:tan;醳:yi;醴:li;醶:yan;醷:yi;醼:yan;醽:lin;釁:xin;釃:si;釅:yan;采:cai;釈:si;释:si;釋:si;里:li;重:zong;量:lian;釐:li;金:jin;釒:jin;釔:yi;釕:liao;釛:he;針:zen;釞:zi;釨:zi;釪:yu;釫:hua;釬:han;釮:qi;釲:si;釳:xi;釴:yi;釵:cai;釶:si;釸:xi;釺:qian;釾:ya;釿:jin;鈂:cen;鈃:xin;鈅:yue;鈆:qian;鈊:xin;鈏:yin;鈐:qian;鈘:yi;鈙:qin;鈜:hong;鈝:yin;鈞:jun;鈠:yi;鈡:zong;鈢:xi;鈧:kan;鈨:yuan;鈫:qin;鈭:zi;鈰:si;鈱:min;鈴:lin;鈶:si;鈺:yu;鈻:si;鉀:jia;鉁:zen;鉂:si;鉃:si;鉇:si;鉉:xuan;鉌:he;鉎:sen;鉐:si;鉖:tong;鉗:qian;鉚:mao;鉛:qian;鉝:li;鉞:yue;鉠:yan;鉥:su;鉦:zen;鉧:mu;鉨:xi;鉩:xi;鉫:jia;鉬:mu;鉭:tan;鉮:sen;鉯:yi;鉰:si;鉴:jian;鉵:tong;鉶:xin;鉷:hong;鉽:si;鉾:mao;銀:yin;銁:jun;銂:zou;銄:xian;銅:tong;銆:mo;銇:lei;銉:yu;銊:xu;銍:zi;銑:xian;銒:xin;銓:quan;銘:min;銛:xian;銜:xian;銞:jun;銥:yi;銦:yin;銭:qian;銯:si;銲:han;銳:rui;銴:si;銷:xiao;銸:ze;銺:zan;銽:xian;銾:hong;銿:zong;鋄:wan;鋅:xin;鋈:wu;鋉:su;鋊:yu;鋌:tin;鋎:han;鋏:jia;鋐:hong;鋔:wan;鋕:zi;鋖:si;鋘:wu;鋙:wu;鋞:xin;鋟:qin;鋠:sen;鋡:han;鋥:zen;鋧:xian;鋫:li;鋭:rui;鋮:cen;鋰:li;鋴:zen;鋶:liu;鋺:yuan;鋻:jian;錂:lin;錅:li;錆:qin;錉:min;錋:pen;錎:xian;錏:ya;錑:lei;錙:zi;錚:zen;錟:tan;錡:qi;錢:qian;錥:yu;錦:jin;錨:mao;錫:xi;錬:lian;錰:su;錱:zen;錵:hua;錸:lai;錽:wan;錾:zan;鍁:xian;鍄:lian;鍇:kai;鍈:yan;鍊:lian;鍌:xian;鍐:zong;鍕:jun;鍖:cen;鍚:yan;鍝:yu;鍟:sen;鍠:huan;鍦:si;鍧:hong;鍰:huan;鍲:min;鍳:jian;鍵:jian;鍶:si;鍹:xuan;鍺:ze;鍼:zen;鍾:zong;鍿:zi;鎆:qian;鎌:lian;鎍:suo;鎎:kai;鎏:liu;鎐:yao;鎓:wen;鎕:tan;鎖:suo;鎗:qian;鎙:suo;鎡:zi;鎢:wu;鎣:yin;鎤:huan;鎦:liu;鎧:kai;鎫:wan;鎭:zen;鎮:zen;鎰:yi;鎱:yuan;鎲:tan;鎴:xi;鎵:jia;鎷:ma;鎻:suo;鎾:wen;鏁:suo;鏂:ou;鏇:xuan;鏈:lian;鏌:mo;鏍:luo;鏐:liu;鏔:yi;鏘:qian;鏚:qi;鏜:tan;鏞:yong;鏡:jin;鏣:su;鏨:zan;鏩:jian;鏫:li;鏭:xi;鏮:kan;鏱:zan;鏲:qian;鏳:zen;鏵:hua;鏸:hui;鏹:qian;鏻:lin;鏿:cen;鐁:si;鐂:liu;鐄:huan;鐉:quan;鐊:xi;鐋:tan;鐌:xian;鐐:liao;鐑:qi;鐔:xin;鐕:zan;鐗:jian;鐘:zong;鐙:den;鐚:ya;鐛:yin;鐟:zan;鐣:cen;鐦:kai;鐧:jian;鐬:hui;鐭:yu;鐮:lian;鐱:jian;鐳:lei;鐶:huan;鐿:yi;鑁:zong;鑉:he;鑋:qin;鑍:yin;鑐:xu;鑑:jian;鑒:jian;鑓:qian;鑕:zi;鑗:li;鑘:lei;鑝:pen;鑠:suo;鑦:xian;鑫:xin;鑬:jian;鑯:jian;鑰:yue;鑲:xian;鑳:jian;鑴:xi;鑸:lei;鑼:luo;钂:tan;钅:jin;钇:yi;针:zen;钌:liao;钎:qian;钖:yan;钗:cai;钘:xin;钟:zong;钤:qian;钥:yao;钦:qin;钧:jun;钨:wu;钪:kan;钰:yu;钱:qian;钲:zen;钳:qian;钺:yue;钼:mu;钽:tan;钾:jia;铃:lin;铄:suo;铅:qian;铆:mao;铈:si;铉:xuan;铏:xin;铔:ya;铖:cen;铗:jia;铚:zi;铜:tong;铟:yin;铠:kai;铣:xian;铤:tin;铦:xian;铧:hua;铨:quan;铫:yao;铭:min;铮:zen;铱:yi;铴:tan;银:yin;铻:wu;铼:lai;链:lian;销:xiao;锁:suo;锂:li;锃:zen;锌:xin;锍:liu;锎:kai;锏:jian;锐:rui;锓:qin;锖:qian;锗:ze;锚:mao;锜:qi;锡:xi;锣:luo;锦:jin;锧:zi;锨:xian;锬:tan;键:jian;锱:zi;锳:yin;锴:kai;锵:qian;锶:si;锺:zong;锽:huan;锾:huan;镃:zi;镆:mo;镇:zen;镋:tan;镏:liu;镐:hao;镒:yi;镓:jia;镗:tan;镙:luo;镛:yong;镜:jin;镟:xuan;镠:liu;镡:tan;镣:liao;镪:qian;镫:den;镭:lei;镮:huan;镰:lian;镱:yi;镶:xian;镽:liao;閁:ma;閆:yan;閈:han;開:kai;閌:kan;閎:hong;閑:xian;閒:xian;間:jian;閔:min;閚:zan;閛:pen;閝:lin;閡:he;閤:he;閧:hong;閩:min;閮:tin;閱:yue;閲:yue;閵:lin;閹:yan;閺:wen;閻:yan;閾:yu;閿:wen;闀:hong;闂:hong;闄:yao;闅:wen;闉:yin;闎:quan;闓:kai;闔:he;闙:qi;闛:tan;闞:kan;闟:xi;闠:hui;闤:huan;闦:wen;闫:yan;闬:han;问:wen;闲:xian;闳:hong;间:jian;闵:min;闶:kan;闻:wen;闽:min;闿:kai;阂:he;阅:yue;阈:yu;阉:yan;阋:xi;阌:wen;阎:yan;阓:hui;阖:he;阚:kan;阛:huan;阞:le;阠:xin;阡:qian;阢:wu;阣:yi;阥:yin;阦:yan;阩:sen;阯:zi;阱:jin;阳:yan;阴:yin;阵:zen;阷:cen;阽:yan;阾:lin;陈:cen;陉:xin;陌:mo;降:jian;陎:su;限:xian;陓:yu;陖:jun;陘:xin;陚:wu;陞:sen;陟:zi;院:yuan;陣:zen;陥:xian;险:xian;陬:zou;陭:qi;陰:yin;陳:cen;陵:lin;陷:xian;陹:sen;険:xian;陻:yin;陽:yan;隁:yan;隂:yin;隃:yu;隅:yu;隍:huan;隐:yin;隒:yan;隓:hui;隖:wu;隙:xi;隚:tan;障:zan;隟:xi;隠:yin;隣:lin;隥:den;隩:yu;險:xian;隰:xi;隱:yin;隲:zi;隳:hui;隵:xi;隶:li;隷:li;隸:li;隺:he;隻:zi;隽:jun;隿:yi;雁:yan;雂:qin;雃:jian;雄:xiong;雅:ya;雈:huan;雉:zi;雋:jun;雍:yong;雒:luo;雓:yu;雗:han;雝:yong;雡:liu;離:li;雤:yu;雨:yu;雩:yu;雮:mu;雯:wen;雳:li;雵:yan;零:lin;雷:lei;雺:wu;雾:wu;需:xu;霂:mu;霃:cen;霄:xiao;霆:tin;震:zen;霊:lin;霋:qi;霌:zou;霐:hong;霑:zan;霒:yin;霔:su;霖:lin;霗:lin;霙:yin;霚:wu;霛:lin;霝:lin;霟:hong;霠:yin;霡:mai;霢:mai;霤:liu;霧:wu;霪:yin;霫:xi;霬:yi;霰:xian;霱:yu;霴:dai;霷:yan;霼:xi;霾:mai;靁:lei;靂:li;靆:dai;靈:lin;靋:li;靍:he;靎:he;靏:he;靑:qin;青:qin;靓:lian;靕:zen;靖:jin;靗:cen;靘:qin;静:jin;靚:jin;靜:jin;靧:hui;靬:qian;靰:wu;靲:qin;靳:jin;靷:yin;靺:mo;靾:xie;靿:yao;鞃:hong;鞅:yan;鞇:yin;鞋:xie;鞓:tin;鞢:xie;鞨:he;鞬:jian;鞯:jian;鞰:wen;鞵:xie;鞺:tan;韀:jian;韁:jian;韅:xian;韆:qian;韉:jian;韏:quan;韓:han;韩:han;韯:xian;韰:xie;韱:xian;音:yin;韷:le;韸:pen;韹:huan;韺:yin;韼:pen;韾:yin;響:xian;頃:qin;項:xian;頇:han;須:xu;頉:yi;頊:xu;頎:qi;頏:han;預:yu;頑:wan;領:lin;頚:jin;頛:lei;頜:he;頣:sen;頤:yi;頥:yi;頨:yu;頪:lei;頬:jia;頮:hui;頰:jia;頱:luo;頲:tin;頳:cen;頴:yin;頵:jun;頷:han;頸:jin;頼:lai;頾:zi;頿:zi;顂:lai;顃:tan;顄:han;顅:qian;顉:qin;顊:yi;顏:yan;顐:wen;顑:kan;顒:yong;顔:yan;顕:xian;顖:xin;顗:yi;願:yuan;顜:jian;類:lei;顤:yao;顥:hao;顩:yan;顪:hui;顯:xian;顴:quan;顷:qin;顸:han;项:xian;须:xu;顼:xu;顽:wan;颀:qi;颃:han;预:yu;领:lin;颈:jin;颊:jia;颋:tin;颌:he;颍:yin;颐:yi;颒:hui;颔:han;颕:yin;颖:yin;颙:yong;颜:yan;颢:hao;颣:lei;颧:quan;颭:zan;颴:xuan;颵:xiao;颸:si;颺:yan;颻:yao;颽:kai;飀:liu;飁:xi;飂:liu;飅:liu;飉:liao;飏:yan;飐:zan;飔:si;飖:yao;飗:liu;食:si;飠:si;飤:si;飦:zan;飨:xian;飫:yu;飬:yan;飮:yin;飲:yin;飴:yi;飼:si;飾:si;餄:he;餆:yao;餇:tong;餉:xian;養:yan;餍:yan;餎:le;餏:xi;餕:jun;餗:su;餘:yu;餙:si;餚:yao;餝:si;餞:jian;餡:xian;餦:zan;餭:huan;餯:hui;餰:jian;餳:xin;餹:tan;餼:xi;餾:liu;饂:wen;饃:mo;饄:tan;饇:yu;饉:jin;饎:xi;饐:yi;饓:cen;饔:yong;饗:xian;饘:zan;饜:yan;饝:mo;饟:xian;饠:luo;饡:zan;饣:si;饧:tan;饩:xi;饫:yu;饮:yin;饯:jian;饰:si;饲:si;饴:yi;饷:xian;饸:he;饻:xi;馀:yu;馂:jun;馅:xian;馍:mo;馏:liu;馑:jin;香:xian;馠:han;馢:jian;馦:xian;馨:xin;馫:xin;馬:ma;馭:yu;馯:han;馶:zi;馸:xin;馼:wen;馽:zi;駅:yi;駇:wen;駌:yuan;駍:pen;駎:zou;駔:zan;駕:jia;駖:lin;駗:zen;駚:yan;駛:si;駟:si;駠:liu;駡:ma;駤:zi;駩:quan;駪:sen;駰:yin;駱:luo;駲:zou;駵:liu;駸:qin;駺:lian;駻:han;駽:xuan;駿:jun;騁:cen;騂:xin;騃:si;騆:zou;騋:lai;騌:zong;騎:qi;騏:qi;騐:yan;験:yan;騕:yao;騖:wu;騚:qian;騜:huan;騝:qian;騟:yu;騡:quan;騣:zong;騦:si;騫:qian;騬:cen;騭:zi;騮:liu;騯:pen;騱:xi;騴:yan;騵:yuan;騶:zou;騹:qi;騺:zi;騽:xi;騾:luo;騿:zan;驀:mo;驇:zi;驈:yu;驉:xu;驊:hua;驌:su;驍:xiao;驎:lin;驏:zan;驑:liu;驓:cen;驗:yan;驘:luo;驙:zan;驚:jin;驛:yi;驟:zou;驠:yan;驤:xian;驨:xi;驩:huan;驪:li;马:ma;驭:yu;驵:zan;驶:si;驷:si;驺:zou;驾:jia;驿:yi;骀:dai;骁:xiao;骂:ma;骃:yin;骅:hua;骆:luo;骊:li;骋:cen;验:yan;骍:xin;骎:qin;骏:jun;骐:qi;骑:qi;骔:zong;骕:su;骘:zi;骛:wu;骝:liu;骞:qian;骡:luo;骤:zou;骧:xian;骬:yu;骮:yi;骹:xiao;髃:yu;髇:xiao;髍:mo;髎:liao;髐:xiao;髒:zan;髥:ran;髦:mao;髭:zi;髯:ran;髳:mao;髼:pen;鬁:li;鬃:zong;鬅:pen;鬇:zen;鬈:quan;鬉:zong;鬋:jian;鬐:qi;鬑:lian;鬒:zen;鬔:pen;鬕:ma;鬙:sen;鬚:xu;鬜:qian;鬝:qian;鬟:huan;鬤:ran;鬨:hong;鬩:xi;鬫:kan;鬰:yu;鬱:yu;鬳:yan;鬵:xin;鬷:zong;鬸:liu;鬻:yu;鬿:qi;魆:xu;魇:yan;魈:xiao;魉:lian;魊:yu;魌:qi;魍:wan;魎:lian;魔:mo;魖:xu;魘:yan;魙:zan;魚:yu;魟:hong;魣:yu;魧:han;魩:mo;魫:sen;魭:yuan;魰:wen;魹:mo;魺:he;魽:han;魿:lin;鮏:xin;鮖:si;鮛:su;鮝:xian;鮣:yin;鮥:luo;鮦:tong;鮧:yi;鮨:yi;鮮:xian;鮰:hui;鮶:jun;鮻:suo;鮼:qin;鮽:yu;鮿:ze;鯂:su;鯃:wu;鯇:huan;鯉:li;鯎:cen;鯏:li;鯐:zou;鯑:xi;鯒:yong;鯓:sen;鯔:zi;鯕:qi;鯖:qin;鯗:xian;鯞:zou;鯠:lai;鯣:yi;鯨:jin;鯪:lin;鯫:zou;鯬:li;鯮:zong;鯯:zi;鯲:yu;鯴:si;鯵:sen;鯶:huan;鯹:xin;鯼:zong;鰀:huan;鰁:quan;鰅:yu;鰉:huan;鰊:lian;鰋:yan;鰎:jian;鰑:yan;鰔:jian;鰘:si;鰚:xuan;鰛:wen;鰜:jian;鰝:hao;鰞:wu;鰡:liu;鰢:ma;鰣:si;鰤:si;鰦:zi;鰩:yao;鰫:yong;鰬:qian;鰭:qi;鰮:wen;鰰:sen;鰱:lian;鰳:le;鰴:hui;鰵:min;鰹:jian;鰺:sen;鰼:xi;鱂:jian;鱅:yong;鱆:zan;鱇:kan;鱊:yu;鱌:xian;鱐:su;鱑:huan;鱗:lin;鱙:yao;鱚:xi;鱛:zen;鱜:xian;鱣:zan;鱦:yin;鱧:li;鱩:lei;鱪:su;鱮:xu;鱰:su;鱱:li;鱳:le;鱵:zen;鱶:xian;鱺:li;鱻:xian;鱼:yu;鲄:he;鲖:tong;鲜:xian;鲞:xian;鲡:li;鲢:lian;鲣:jian;鲤:li;鲥:si;鲩:huan;鲪:jun;鲬:yong;鲭:qin;鲮:lin;鲯:qi;鲰:zou;鲸:jin;鲹:sen;鲺:si;鲻:zi;鳁:wen;鳇:huan;鳈:quan;鳉:jian;鳍:qi;鳐:yao;鳒:jian;鳓:le;鳘:min;鳙:yong;鳛:xi;鳞:lin;鳢:li;鳣:zan;鳦:yi;鳨:li;鳫:yan;鳲:si;鳴:min;鳶:yuan;鳷:zi;鳹:qin;鳼:wen;鳽:jian;鳾:si;鳿:yu;鴁:yao;鴅:huan;鴆:zen;鴈:yan;鴉:ya;鴊:zen;鴍:wen;鴎:ou;鴏:dai;鴐:jia;鴒:lin;鴖:min;鴗:li;鴙:zi;鴛:yuan;鴞:xiao;鴢:yao;鴤:zong;鴥:yu;鴦:yan;鴧:yu;鴨:ya;鴪:yu;鴬:yin;鴮:wu;鴲:zi;鴳:yan;鴵:xiao;鴶:jia;鴹:yan;鴺:yi;鴻:hong;鵃:zou;鵅:luo;鵊:jia;鵍:huan;鵐:wu;鵑:jian;鵒:yu;鵔:jun;鵕:jun;鵗:xi;鵘:jun;鵛:jin;鵡:wu;鵢:sen;鵣:lai;鵤:zan;鵨:su;鵬:pen;鵭:qin;鵮:qian;鵳:jian;鵶:ya;鵷:yuan;鵸:qi;鵹:li;鵿:sen;鶀:qi;鶁:jin;鶂:yi;鶃:yi;鶄:jin;鶅:zi;鶆:lai;鶈:qi;鶍:yi;鶐:su;鶑:yin;鶜:mao;鶠:yan;鶡:he;鶢:yuan;鶧:yin;鶩:wu;鶮:he;鶯:yin;鶰:yuan;鶱:xian;鶲:wen;鶳:si;鶴:he;鶶:tan;鶹:liu;鶼:jian;鶾:han;鷁:yi;鷂:yao;鷃:yan;鷅:li;鷊:yi;鷌:ma;鷍:xiao;鷐:cen;鷓:ze;鷕:yao;鷖:yi;鷗:ou;鷙:zi;鷚:liu;鷛:yong;鷠:yu;鷡:wu;鷣:yin;鷥:si;鷧:yi;鷨:hua;鷪:yin;鷫:su;鷬:huan;鷯:liao;鷰:yan;鷳:xian;鷴:xian;鷶:mai;鷸:yu;鷹:yin;鷼:xian;鷾:yi;鸁:luo;鸂:xi;鸃:yi;鸅:ze;鸆:yu;鸇:zan;鸉:yan;鸎:yin;鸑:yue;鸒:yu;鸓:lei;鸖:he;鸙:yue;鸚:yin;鸝:li;鸢:yuan;鸣:min;鸤:si;鸥:ou;鸦:ya;鸩:zen;鸭:ya;鸮:xiao;鸯:yan;鸰:lin;鸳:yuan;鸶:si;鸷:zi;鸼:zou;鸿:hong;鹀:wu;鹂:li;鹆:yu;鹇:xian;鹉:wu;鹏:pen;鹐:qian;鹓:yuan;鹔:su;鹖:he;鹜:wu;鹝:yi;鹞:yao;鹟:wen;鹠:liu;鹢:yi;鹣:jian;鹤:he;鹥:yi;鹦:yin;鹧:ze;鹨:liu;鹩:liao;鹬:yu;鹮:huan;鹯:zan;鹰:yin;鹶:jin;鹷:lin;鹸:jian;鹹:xian;鹻:jian;鹼:jian;鹽:yan;麇:jun;麉:jian;麌:yu;麍:liu;麎:cen;麏:jun;麐:lin;麒:qi;麕:jun;麖:jin;麗:li;麘:xian;麙:xian;麚:jia;麜:li;麞:zan;麟:lin;麠:jin;麡:qi;麢:lin;麣:yan;麥:mai;麦:mai;麧:he;麲:xian;麳:lai;麻:ma;麼:mo;麽:mo;麾:hui;黀:zou;黃:huan;黄:huan;黅:jin;黉:hong;黊:hua;黌:hong;黍:su;黎:li;黓:yi;黔:qian;黖:xi;默:mo;黙:mo;黚:qian;黛:dai;黟:yi;黡:yan;黤:yan;黥:qin;黦:yue;黧:li;黫:yan;黬:yan;黭:yan;黰:zen;黱:dai;黳:yi;黶:yan;黹:zi;黽:min;黿:yuan;鼅:zi;鼋:yuan;鼒:zi;鼘:yuan;鼝:yuan;鼞:tan;鼠:su;鼡:su;鼤:wen;鼨:zong;鼪:sen;鼫:si;鼭:si;鼮:tin;鼯:wu;鼱:jin;鼴:yan;鼶:si;鼷:xi;鼸:xian;鼹:yan;鼺:lei;鼼:yao;鼾:han;鼿:wu;齀:wu;齂:xie;齆:wen;齊:qi;齍:zi;齐:qi;齓:cen;齔:cen;齕:he;齖:ya;齗:yin;齘:xie;齚:ze;齛:xie;齜:zi;齞:yan;齡:lin;齢:lin;齤:quan;齥:xie;齦:yin;齩:yao;齬:yu;齮:yi;齰:ze;齱:zou;齴:yan;齵:yu;齸:yi;齺:zou;齽:jin;齾:ya;龀:cen;龁:he;龂:yin;龄:lin;龇:zi;龈:yin;龉:yu;龑:yan;龕:kan;龗:lin;龛:kan;龠:yue;龢:he;龤:xie".split(";").forEach(function(p){ const kv=p.split(":"); o[kv[0]]=kv[1]; }); return o; })();
+function textToPy(t){ let r=""; for (const ch of t){ const p=CHAR_NORM[ch]; if(!p) return null; r+=p; } return r; }
+// 老师确认的特殊念法（读音别名 → 花名册标准姓名），作为拼音容错的双保险
+const ALIAS = { "刘星化":"刘炘桦", "莫吴剩":"莫吾晟" };
+
+const DIGIT = {"零":0,"〇":0,"○":0,"一":1,"壹":1,"二":2,"两":2,"贰":2,"三":3,"叁":3,"四":4,"肆":4,"五":5,"伍":5,"六":6,"陆":6,"七":7,"柒":7,"八":8,"捌":8,"九":9,"玖":9};
+
+let records = [];        // 考试档案：[{id, exam, full, scores, notes, date}]
+let currentId = null;    // 当前正在编辑的考试 id
+let state = { exam:"", full:100, scores:{}, notes:{} };
+let cursor = 0;          // 当前语音报分起点（学生下标）
+let mode = "order";      // order | name
+let listening = false;
+let recognition = null;
+let history = [];        // 撤销栈：{idx, prev, type}
+let voiceTimer = null;
+
+// ---------- 数据读写（多次考试档案） ----------
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function newId() { return String(Date.now()) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function syncCurrentToRecords() {
+  if (!currentId) return;
+  const r = records.find(x => x.id === currentId);
+  if (!r) return; // 当前 id 已不在档案中（如刚被删除），不同步、不复活
+  r.exam = state.exam; r.full = state.full; r.scores = state.scores; r.notes = state.notes;
+  if (!r.date) r.date = todayStr();
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d.v === 2 && Array.isArray(d.records)) {
+        records = d.records;
+        currentId = d.currentId || (records[0] && records[0].id);
+        const r = records.find(x => x.id === currentId) || records[0];
+        if (r) state = { exam: r.exam || "", full: r.full || 100, scores: r.scores || {}, notes: r.notes || {} };
+      } else {
+        // 迁移旧版单考试数据
+        currentId = newId();
+        records = [{ id: currentId, exam: d.exam || "", full: d.full || 100, scores: d.scores || {}, notes: d.notes || {}, date: todayStr() }];
+        state = { exam: d.exam || "", full: d.full || 100, scores: d.scores || {}, notes: d.notes || {} };
+      }
+    }
+  } catch (e) {}
+  if (!records.length) {
+    currentId = newId();
+    records = [{ id: currentId, exam: "", full: 100, scores: {}, notes: {}, date: todayStr() }];
+    state = { exam: "", full: 100, scores: {}, notes: {} };
+  }
+}
+function save() {
+  syncCurrentToRecords();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, records, currentId }));
+    document.getElementById("autoSaveTip").textContent = "✓ 已自动保存";
+  } catch (e) {
+    document.getElementById("autoSaveTip").textContent = "⚠ 保存失败，请导出备份";
+  }
+  if (typeof renderExamSelect === "function") renderExamSelect();
+  if (typeof renderOverview === "function") renderOverview();
+}
+
+// ---------- 中文数字解析 ----------
+function chineseToNumber(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().replace(/\s/g, "");
+  if (s === "满分" || s === "满") return 100;
+  if (/^零点?$/.test(s) || s === "零分") return 0;
+  const dot = s.indexOf("点");
+  let intPart = dot >= 0 ? s.slice(0, dot) : s;
+  let decPart = dot >= 0 ? s.slice(dot + 1) : "";
+  intPart = intPart.replace(/分$/, "");
+  let total = 0, cur = 0, matched = false;
+  for (const ch of intPart) {
+    if (Object.prototype.hasOwnProperty.call(DIGIT, ch)) { cur = DIGIT[ch]; matched = true; }
+    else if (ch === "十" || ch === "拾") { total += (cur || 1) * 10; cur = 0; matched = true; }
+    else if (ch === "百" || ch === "佰") { total += (cur || 1) * 100; cur = 0; matched = true; }
+    else return null;
+  }
+  if (!matched) return null;
+  let num = total + cur;
+  if (decPart) {
+    let dec = "";
+    for (const ch of decPart) {
+      if (Object.prototype.hasOwnProperty.call(DIGIT, ch)) dec += DIGIT[ch];
+      else return null;
+    }
+    num += parseFloat("0." + dec);
+  }
+  return num;
+}
+function extractNumbers(text) {
+  const re = /(\d+(?:\.\d+)?|满分|[零〇○一壹二两贰三叁四肆五伍六陆七柒八捌九玖十拾百佰点]+)/g;
+  const out = [];
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    let v;
+    if (m[1] === "满分") v = 100;
+    else if (/^\d/.test(m[1])) v = parseFloat(m[1]);
+    else v = chineseToNumber(m[1]);
+    if (v !== null && !isNaN(v)) out.push(v);
+  }
+  return out;
+}
+
+// 按序报分：从 cursor 开始依次填入所有识别出的数字
+function applyOrderScores(text) {
+  const nums = extractNumbers(text);
+  const results = [];
+  for (const v of nums) {
+    if (cursor >= NAMES.length) break;
+    const idx = cursor;
+    if (!setScore(idx, v, true)) continue; // 超出满分范围的数字忽略，不跳过学生
+    results.push((idx + 1) + "号" + NAMES[idx] + " " + v);
+    cursor = nextUnfilled(idx + 1);
+  }
+  return results;
+}
+
+// 编辑距离（等长时即「几个字不同」）
+function editDist(a, b) {
+  const m = a.length, n = b.length;
+  const dp = new Array(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+// 宽容错定位姓名：拼音优先（同音/前后鼻音/平翘舌），字形编辑距离辅助，要求唯一匹配
+function locateNames(text) {
+  const isCJK = ch => /[一-龥]/.test(ch);
+  const cands = [];
+  for (let pos = 0; pos < text.length; pos++) {
+    for (let len = 2; len <= 4; len++) {
+      if (pos + len > text.length) break;
+      const sub = text.slice(pos, pos + len);
+      if (!Array.from(sub).every(isCJK)) continue;
+      const subPy = textToPy(sub);
+      const aliasTarget = ALIAS[sub] || null;
+      // 打分：0=字形完全一致/别名命中/拼音完全一致；1=拼音差1个音节或字形差1个字
+      let best = -1, bestScore = 99, secondScore = 99;
+      for (let i = 0; i < NAMES.length; i++) {
+        const name = NAMES[i];
+        if (name.length !== len) continue;
+        let score = 99;
+        if (sub === name || aliasTarget === name) score = 0;
+        else if (subPy && NAME_NORM[name] && subPy === NAME_NORM[name]) score = 0;
+        else {
+          const gd = editDist(sub, name);
+          const pd = (subPy && NAME_NORM[name]) ? editDist(subPy, NAME_NORM[name]) : 99;
+          if (gd <= 1 || pd <= 1) score = 1;
+        }
+        if (score < bestScore) { secondScore = bestScore; bestScore = score; best = i; }
+        else if (score < secondScore) { secondScore = score; }
+      }
+      if (best >= 0 && bestScore <= 1 && (bestScore === 0 || secondScore >= 2)) {
+        cands.push({ pos, end: pos + len, idx: best, score: bestScore, frag: sub });
+      }
+    }
+  }
+  cands.sort((a, b) => a.score - b.score || a.pos - b.pos);
+  const chosen = [];
+  for (const c of cands) {
+    if (chosen.some(x => !(c.end <= x.pos || c.pos >= x.end))) continue;
+    chosen.push(c);
+  }
+  return chosen.sort((a, b) => a.pos - b.pos);
+}
+// 点名报分：识别「姓名 + 分数」，支持同音字 / 错别字容错
+function applyNameScores(text) {
+  const found = locateNames(text);
+  const results = [];
+  for (let k = 0; k < found.length; k++) {
+    const h = found[k];
+    const segEnd = (found[k + 1] && found[k + 1].pos >= h.end) ? found[k + 1].pos : text.length;
+    const nums = extractNumbers(text.slice(h.end, segEnd));
+    if (nums.length && setScore(h.idx, nums[0], true)) {
+      const label = (h.score > 0 || h.frag !== NAMES[h.idx]) ? (h.frag + "→" + NAMES[h.idx]) : NAMES[h.idx];
+      results.push(label + " " + nums[0]);
+    }
+  }
+  return results;
+}
+
+function nextUnfilled(from) {
+  for (let i = from; i < NAMES.length; i++) {
+    if (state.scores[i] === undefined || state.scores[i] === "") return i;
+  }
+  return NAMES.length;
+}
+
+// ---------- 成绩设置 ----------
+function setScore(idx, val, fromVoice) {
+  const full = Number(state.full) || 100;
+  let v = val;
+  if (typeof v === "string") v = v.trim();
+  if (v === "" || v === null || v === undefined) {
+    delete state.scores[idx];
+  } else {
+    v = Number(v);
+    if (isNaN(v) || v < 0 || v > full) {
+      if (fromVoice) return false;
+      showAlert("成绩需在 0 ～ " + full + " 之间");
+      return false;
+    }
+    v = Math.round(v * 10) / 10;
+    history.push({ idx, prev: state.scores[idx], type: "score" });
+    state.scores[idx] = v;
+  }
+  const input = document.getElementById("score_" + idx);
+  if (input) {
+    input.value = state.scores[idx] !== undefined ? state.scores[idx] : "";
+    input.classList.toggle("filled", state.scores[idx] !== undefined);
+    if (fromVoice) {
+      input.classList.remove("flash"); void input.offsetWidth; input.classList.add("flash");
+    }
+  }
+  hideAlert();
+  save();
+  updateStats();
+  updateCursorInfo();
+  return true;
+}
+
+// ---------- 渲染 ----------
+function buildRoster() {
+  const tbody = document.getElementById("rosterBody");
+  tbody.innerHTML = "";
+  NAMES.forEach((name, i) => {
+    const tr = document.createElement("tr");
+    tr.id = "row_" + i;
+    tr.innerHTML =
+      '<td class="no">' + (i + 1) + '</td>' +
+      '<td class="name">' + name + '</td>' +
+      '<td><input id="score_' + i + '" class="score-input" type="text" inputmode="decimal" data-idx="' + i + '" aria-label="' + name + '的成绩"></td>' +
+      '<td><input id="note_' + i + '" class="note-input" type="text" placeholder="备注（可选）" data-idx="' + i + '"></td>';
+    tbody.appendChild(tr);
+    const sc = document.getElementById("score_" + i);
+    sc.addEventListener("focus", () => { if (cursor !== i) { cursor = i; updateCursorInfo(); } });
+    sc.addEventListener("input", () => {
+      const v = sc.value.trim();
+      if (v === "") { delete state.scores[i]; }
+      else {
+        const num = Number(v);
+        const full = Number(state.full) || 100;
+        if (!isNaN(num) && num >= 0 && num <= full) state.scores[i] = Math.round(num * 10) / 10;
+      }
+      sc.classList.toggle("filled", state.scores[i] !== undefined);
+      save(); updateStats();
+    });
+    sc.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const nxt = nextUnfilled(i + 1);
+        if (nxt < NAMES.length) document.getElementById("score_" + nxt).focus();
+      }
+    });
+    const nt = document.getElementById("note_" + i);
+    nt.addEventListener("input", () => {
+      if (nt.value.trim() === "") delete state.notes[i];
+      else state.notes[i] = nt.value.trim();
+      save();
+    });
+    if (state.scores[i] !== undefined) {
+      sc.value = state.scores[i];
+      sc.classList.add("filled");
+    }
+    if (state.notes[i]) nt.value = state.notes[i];
+  });
+  document.getElementById("totalCount").textContent = NAMES.length;
+}
+
+function updateStats() {
+  const vals = Object.values(state.scores).map(Number).filter(v => !isNaN(v));
+  const full = Number(state.full) || 100;
+  document.getElementById("filledCount").textContent = vals.length;
+  if (!vals.length) {
+    ["statAvg","statMax","statMin","statPass","statExcellent"].forEach(id => document.getElementById(id).textContent = "—");
+    document.getElementById("distBar").innerHTML = "";
+    return;
+  }
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  document.getElementById("statAvg").textContent = avg.toFixed(1);
+  document.getElementById("statMax").textContent = Math.max(...vals);
+  document.getElementById("statMin").textContent = Math.min(...vals);
+  // 及格 / 优秀按满分比例折算（默认百分制 60 / 90）
+  const passLine = full === 100 ? 60 : full * 0.6;
+  const excLine = full === 100 ? 90 : full * 0.9;
+  document.getElementById("statPass").textContent = Math.round(vals.filter(v => v >= passLine).length / vals.length * 100) + "%";
+  document.getElementById("statExcellent").textContent = Math.round(vals.filter(v => v >= excLine).length / vals.length * 100) + "%";
+  const bands = [
+    vals.filter(v => v < passLine).length,
+    vals.filter(v => v >= passLine && v < excLine && v < full * 0.8).length,
+    vals.filter(v => v >= full * 0.8 && v < excLine).length,
+    vals.filter(v => v >= excLine).length
+  ];
+  const colors = ["#ff6b6b","#ffc145","#4f7cff","#22b8a0"];
+  document.getElementById("distBar").innerHTML = bands.map((b, i) =>
+    '<span style="width:' + (b / vals.length * 100) + '%;background:' + colors[i] + '"></span>').join("");
+}
+
+function updateCursorInfo() {
+  const el = document.getElementById("cursorInfo");
+  document.querySelectorAll("tr.cursor-row").forEach(r => r.classList.remove("cursor-row"));
+  if (cursor >= NAMES.length) {
+    el.innerHTML = "全部已录入 ✓";
+    return;
+  }
+  el.innerHTML = "当前从 <b>" + (cursor + 1) + "号 " + NAMES[cursor] + "</b> 开始";
+  const row = document.getElementById("row_" + cursor);
+  if (row) row.classList.add("cursor-row");
+}
+
+function setSubtitle(html, cls) {
+  document.getElementById("subtitleBox").innerHTML = '<span class="' + (cls || "") + '">' + html + "</span>";
+}
+function showAlert(msg, isTip) {
+  const box = document.getElementById("alertBox");
+  box.textContent = msg;
+  box.classList.toggle("tip", !!isTip);
+  box.classList.add("show");
+}
+function hideAlert() { document.getElementById("alertBox").classList.remove("show"); }
+
+// ---------- 语音识别 ----------
+function getRecognitionClass() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+function stopVoice() {
+  listening = false;
+  clearTimeout(voiceTimer);
+  if (recognition) { try { recognition.stop(); } catch (e) {} }
+  const btn = document.getElementById("micBtn");
+  btn.classList.remove("recording");
+  document.getElementById("micText").textContent = "开始语音录分";
+}
+function startVoice() {
+  const Ctor = getRecognitionClass();
+  if (!Ctor) {
+    showAlert("当前浏览器不支持网页语音识别。请用下方「输入法语音 / 语音转文字」：点输入框调出键盘麦克风念成绩 → 识别并填入，或手动输入分数后按回车跳下一位。", true);
+    document.getElementById("voiceText").focus();
+    return;
+  }
+  hideAlert();
+  if (!recognition) {
+    recognition = new Ctor();
+    recognition.lang = "zh-CN";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      listening = true;
+      const btn = document.getElementById("micBtn");
+      btn.classList.add("recording");
+      document.getElementById("micText").textContent = "停止语音录分";
+      setSubtitle("🎧 正在聆听，请报成绩…", "live");
+    };
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const txt = res[0].transcript;
+        if (res.isFinal) {
+          const hits = mode === "order" ? applyOrderScores(txt) : applyNameScores(txt);
+          if (hits.length) {
+            setSubtitle("✓ 已录入：" + hits.join("、"), "log");
+          } else {
+            setSubtitle("听见：「" + txt + "」· 未识别到成绩，请再报一次", "live");
+          }
+        } else {
+          interim += txt;
+        }
+      }
+      if (interim) setSubtitle("聆听中：「" + interim + "」", "live");
+    };
+    recognition.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        listening = false;
+        stopVoice();
+        showAlert("麦克风权限被拒绝。请在浏览器地址栏左侧允许麦克风权限后，再点「开始语音录分」。");
+      } else if (e.error === "network") {
+        listening = false;
+        stopVoice();
+        showAlert("网页语音服务连不上（国内常见）。推荐用下方「输入法语音 / 语音转文字」：点输入框调出键盘麦克风念成绩，再点「识别并填入」；也可把微信语音转文字粘进来，或直接手动输入分数后按回车。", true);
+        document.getElementById("voiceText").focus();
+      } else if (e.error === "no-speech") {
+        // 静默超时，忽略，onend 会自动重启
+      } else if (e.error === "audio-capture") {
+        listening = false;
+        stopVoice();
+        showAlert("未检测到麦克风设备，请检查麦克风连接，或改用手动录入。");
+      }
+    };
+    recognition.onend = () => {
+      // 连续聆听：非主动停止时自动重启
+      if (listening) {
+        clearTimeout(voiceTimer);
+        voiceTimer = setTimeout(() => { try { recognition.start(); } catch (e) {} }, 250);
+      } else {
+        const btn = document.getElementById("micBtn");
+        btn.classList.remove("recording");
+        document.getElementById("micText").textContent = "开始语音录分";
+      }
+    };
+  }
+  try { recognition.start(); }
+  catch (e) { showAlert("语音启动失败：" + e.message); }
+}
+
+// ---------- 多次考试档案 & 总览 ----------
+function renderExamSelect() {
+  const sel = document.getElementById("examSelect");
+  if (!sel) return;
+  sel.innerHTML = "";
+  records.forEach((r, i) => {
+    const opt = document.createElement("option");
+    opt.value = r.id;
+    const cnt = Object.keys(r.scores || {}).length;
+    const label = r.exam || ("未命名考试 " + (i + 1));
+    opt.textContent = (i + 1) + ". " + label + "（" + (r.date || "") + " · " + cnt + "人）";
+    if (r.id === currentId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+function switchExam(id) {
+  syncCurrentToRecords();
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  currentId = id;
+  state = { exam: r.exam || "", full: r.full || 100, scores: Object.assign({}, r.scores || {}), notes: Object.assign({}, r.notes || {}) };
+  document.getElementById("examName").value = state.exam;
+  document.getElementById("fullMark").value = state.full;
+  history = [];
+  cursor = nextUnfilled(0);
+  buildRoster();
+  updateStats();
+  updateCursorInfo();
+  renderExamSelect();
+  renderOverview();
+  persistRaw();
+}
+function persistRaw() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, records, currentId })); } catch (e) {}
+}
+function newExam() {
+  syncCurrentToRecords();
+  const def = "第 " + (records.length + 1) + " 次考试";
+  const name = prompt("新考试名称：", def);
+  if (name === null) return;
+  const id = newId();
+  records.push({ id, exam: (name.trim() || def), full: state.full || 100, scores: {}, notes: {}, date: todayStr() });
+  switchExam(id);
+  setSubtitle("已新建考试「" + records.find(x => x.id === id).exam + "」，可以开始录分了", "log");
+}
+function renameExam() {
+  const r = records.find(x => x.id === currentId);
+  const name = prompt("修改本次考试名称：", state.exam || (r && r.exam) || "");
+  if (name === null) return;
+  state.exam = name.trim();
+  document.getElementById("examName").value = state.exam;
+  renderExamSelect(); renderOverview(); save();
+}
+function delExam() {
+  if (records.length <= 1) { showAlert("至少保留一份考试档案，不能删除最后一份。", true); return; }
+  const r = records.find(x => x.id === currentId);
+  if (!confirm("确定删除「" + ((r && r.exam) || "未命名考试") + "」这份成绩记录吗？删除后无法恢复。")) return;
+  records = records.filter(x => x.id !== currentId);
+  currentId = records[0].id;
+  switchExam(currentId);
+  setSubtitle("已删除该次考试记录", "");
+}
+function renderOverview() {
+  const tbl = document.getElementById("overviewTable");
+  const sub = document.getElementById("overviewSub");
+  if (!tbl) return;
+  sub.textContent = "共 " + records.length + " 次考试 · 横向对比";
+  if (!records.length) { tbl.innerHTML = ""; return; }
+  let html = "<thead><tr><th>序号</th><th>姓名</th>";
+  records.forEach((r, k) => {
+    const cnt = Object.keys(r.scores || {}).length;
+    const label = r.exam || ("第 " + (k + 1) + " 次");
+    html += "<th>" + esc(label) + "<br><span style='font-weight:400;color:#a0a8b8'>" + esc(r.date || "") + " · " + cnt + "人</span></th>";
+  });
+  html += "<th>历次平均</th></tr></thead><tbody>";
+  NAMES.forEach((n, i) => {
+    html += "<tr><td class='no'>" + (i + 1) + "</td><td class='name'>" + n + "</td>";
+    let sum = 0, cnt = 0;
+    records.forEach(r => {
+      const v = (r.scores || {})[i];
+      if (v !== undefined && v !== "" && !isNaN(Number(v))) {
+        html += "<td>" + v + "</td>"; sum += Number(v); cnt++;
+      } else html += "<td class='empty'>—</td>";
+    });
+    html += "<td>" + (cnt ? (sum / cnt).toFixed(1) : "<span class='empty'>—</span>") + "</td></tr>";
+  });
+  html += "<tr class='avg-row'><td colspan='2'>各次平均分</td>";
+  records.forEach(r => {
+    const vals = Object.values(r.scores || {}).map(Number).filter(v => !isNaN(v));
+    html += "<td>" + (vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : "—") + "</td>";
+  });
+  let all = [];
+  records.forEach(r => Object.values(r.scores || {}).forEach(v => { const num = Number(v); if (!isNaN(num)) all.push(num); }));
+  html += "<td>" + (all.length ? (all.reduce((a, b) => a + b, 0) / all.length).toFixed(1) : "—") + "</td></tr>";
+  html += "</tbody>";
+  tbl.innerHTML = html;
+}
+function exportOverview() {
+  const rows = [["序号", "姓名"].concat(records.map((r, k) => r.exam || ("第 " + (k + 1) + " 次")), ["历次平均"])];
+  NAMES.forEach((n, i) => {
+    let sum = 0, cnt = 0;
+    const cells = records.map(r => {
+      const v = (r.scores || {})[i];
+      if (v !== undefined && v !== "" && !isNaN(Number(v))) { sum += Number(v); cnt++; return v; }
+      return "";
+    });
+    rows.push([i + 1, n].concat(cells, [cnt ? (sum / cnt).toFixed(1) : ""]));
+  });
+  const csv = "﻿" + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "一年6班_多次成绩总览.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- 交互 ----------
+document.getElementById("micBtn").addEventListener("click", () => {
+  if (listening) { stopVoice(); setSubtitle("已停止语音录分", ""); }
+  else startVoice();
+});
+document.getElementById("modeSwitch").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll("#modeSwitch button").forEach(x => x.classList.toggle("active", x === b));
+  setSubtitle(mode === "order" ? "已切换为「按序报分」：直接依次报分数" : "已切换为「点名报分」：报「姓名 + 分数」", "");
+});
+function parseVoiceText() {
+  const box = document.getElementById("voiceText");
+  const txt = box.value.trim();
+  if (!txt) { setSubtitle("请先用手机输入法语音说成绩，或把语音转文字内容粘到输入框", ""); box.focus(); return; }
+  const hits = mode === "order" ? applyOrderScores(txt) : applyNameScores(txt);
+  if (hits.length) {
+    setSubtitle("✓ 已录入：" + hits.join("、"), "log");
+    box.value = "";
+    hideAlert();
+    box.focus();
+  } else {
+    setSubtitle("没识别到成绩：「" + txt + "」· 可检查当前模式（按序 / 点名）后重试", "live");
+  }
+}
+document.getElementById("parseTextBtn").addEventListener("click", parseVoiceText);
+document.getElementById("voiceText").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); parseVoiceText(); }
+});
+document.getElementById("examName").addEventListener("input", (e) => { state.exam = e.target.value; save(); });
+document.getElementById("examSelect").addEventListener("change", (e) => { switchExam(e.target.value); });
+document.getElementById("newExamBtn").addEventListener("click", newExam);
+document.getElementById("renameExamBtn").addEventListener("click", renameExam);
+document.getElementById("delExamBtn").addEventListener("click", delExam);
+document.getElementById("exportOverviewBtn").addEventListener("click", exportOverview);
+document.getElementById("fullMark").addEventListener("input", (e) => {
+  state.full = Number(e.target.value) || 100; save(); updateStats();
+});
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  const q = e.target.value.trim();
+  NAMES.forEach((n, i) => {
+    document.getElementById("row_" + i).classList.toggle("hidden", q && !n.includes(q));
+  });
+});
+document.getElementById("undoBtn").addEventListener("click", () => {
+  const last = history.pop();
+  if (!last) return;
+  const inp = document.getElementById("score_" + last.idx);
+  if (last.prev === undefined) delete state.scores[last.idx];
+  else state.scores[last.idx] = last.prev;
+  if (inp) {
+    inp.value = state.scores[last.idx] !== undefined ? state.scores[last.idx] : "";
+    inp.classList.toggle("filled", state.scores[last.idx] !== undefined);
+  }
+  save(); updateStats(); updateCursorInfo();
+});
+document.getElementById("jumpBtn").addEventListener("click", () => {
+  cursor = nextUnfilled(0);
+  updateCursorInfo();
+  if (cursor < NAMES.length) document.getElementById("score_" + cursor).focus();
+  else setSubtitle("全部同学成绩已录入 ✓", "log");
+});
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if (!confirm("确定清空所有成绩和备注吗？（考试名称会保留）")) return;
+  state.scores = {}; state.notes = {}; history = []; cursor = 0;
+  buildRoster(); updateStats(); updateCursorInfo(); save();
+  setSubtitle("已清空成绩", "");
+});
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const title = (state.exam || "成绩登记") + "_一年6班";
+  const rows = [["序号","姓名","成绩","备注"]];
+  NAMES.forEach((n, i) => rows.push([i + 1, n, state.scores[i] !== undefined ? state.scores[i] : "", state.notes[i] || ""]));
+  const csv = "﻿" + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = title + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+// ---------- 初始化 ----------
+load();
+document.getElementById("examName").value = state.exam;
+document.getElementById("fullMark").value = state.full;
+buildRoster();
+updateStats();
+cursor = nextUnfilled(0);
+updateCursorInfo();
+renderExamSelect();
+renderOverview();
+</script>
+</body>
+</html>
